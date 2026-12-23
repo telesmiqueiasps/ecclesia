@@ -1,0 +1,95 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { CONFIG } from "./config.js";
+import { atualizarEstado } from "./store.js";
+
+let clienteSupabase = null;
+
+export function autenticacaoConfigurada() {
+  return Boolean(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY);
+}
+
+function obterCliente() {
+  if (!autenticacaoConfigurada()) {
+    throw new Error("Configure SUPABASE_URL e SUPABASE_ANON_KEY em apps/web/js/config.js.");
+  }
+  if (!clienteSupabase) {
+    clienteSupabase = createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true,
+      },
+    });
+  }
+  return clienteSupabase;
+}
+
+export async function inicializarAutenticacao(aoMudarSessao) {
+  if (!autenticacaoConfigurada()) {
+    atualizarEstado({ sessao: null });
+    return null;
+  }
+
+  const supabase = obterCliente();
+  const { data } = await supabase.auth.getSession();
+  atualizarEstado({ sessao: data.session || null });
+
+  supabase.auth.onAuthStateChange((evento, sessao) => {
+    const emRecuperacao = evento === "PASSWORD_RECOVERY";
+    const atualizacao = {
+      sessao: sessao || null,
+      modoRecuperacaoSenha: emRecuperacao,
+    };
+    if (!sessao) {
+      atualizacao.pastor = null;
+    }
+    atualizarEstado(atualizacao);
+    if (aoMudarSessao) {
+      aoMudarSessao(evento, sessao || null);
+    }
+  });
+
+  return data.session || null;
+}
+
+export async function entrarComEmailSenha(email, senha) {
+  const supabase = obterCliente();
+  const { data, error } = await supabase.auth.signInWithPassword({ email, senha });
+  if (error) {
+    throw new Error("E-mail ou senha inválidos.");
+  }
+  atualizarEstado({ sessao: data.session, modoRecuperacaoSenha: false });
+  return data.session;
+}
+
+export async function solicitarRecuperacaoSenha(email) {
+  const supabase = obterCliente();
+  const redirectTo = `${window.location.origin}/#/login`;
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
+  if (error) {
+    throw new Error("Não foi possível enviar o e-mail de recuperação. Tente novamente.");
+  }
+}
+
+export async function definirNovaSenha(novaSenha) {
+  const supabase = obterCliente();
+  const { error } = await supabase.auth.updateUser({ password: novaSenha });
+  if (error) {
+    throw new Error("Não foi possível atualizar a senha. Verifique os requisitos mínimos.");
+  }
+  atualizarEstado({ modoRecuperacaoSenha: false });
+}
+
+export async function sair() {
+  if (!autenticacaoConfigurada()) return;
+  const supabase = obterCliente();
+  await supabase.auth.signOut();
+  atualizarEstado({ sessao: null, pastor: null, modoRecuperacaoSenha: false });
+}
+
+export async function obterTokenAcesso() {
+  if (!autenticacaoConfigurada()) return null;
+  const supabase = obterCliente();
+  const { data } = await supabase.auth.getSession();
+  return data.session?.access_token || null;
+}

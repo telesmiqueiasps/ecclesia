@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Local web config overrides
+apps/web/js/config.local.js
+
+# OS & IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

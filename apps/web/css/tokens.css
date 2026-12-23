@@ -1,0 +1,31 @@
+:root {
+  --verde-900: #00331F;   /* topo, barra lateral */
+  --verde-700: #004D2F;   /* botão principal, títulos */
+  --verde-400: #92D050;   /* faixas e progresso; nunca como texto sobre branco */
+  --verde-100: #E3F0DC;   /* cabeçalho de seção */
+  --cinza-300: #C2C2C2;
+  --fundo: #F7F8F5;
+  --superficie: #FFFFFF;
+  --texto: #1C241F;
+  --texto-suave: #5B665F;
+  --erro: #B3261E;
+  --raio: 12px;
+  --sombra: 0 1px 3px rgb(0 0 0 / .08);
+
+  --fonte-titulo: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --fonte-ui: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --esp-1: 4px;
+  --esp-2: 8px;
+  --esp-3: 12px;
+  --esp-4: 16px;
+  --esp-5: 20px;
+  --esp-6: 24px;
+  --esp-8: 32px;
+  --esp-10: 40px;
+  --esp-12: 48px;
+  --altura-topo: 64px;
+  --altura-barra-inferior: 68px;
+  --largura-sidebar-aberta: 248px;
+  --largura-sidebar-recolhida: 76px;
+  --largura-conteudo-max: 1200px;
+}

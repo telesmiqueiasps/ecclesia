@@ -1,0 +1,109 @@
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+const CAMINHOS_ICONES = {
+  home: [
+    ["path", { d: "M3 10.5 12 3l9 7.5" }],
+    ["path", { d: "M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" }],
+    ["path", { d: "M9 21v-6h6v6" }],
+  ],
+  activity: [
+    ["path", { d: "M9 11l3 3L22 4" }],
+    ["path", { d: "M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" }],
+  ],
+  plus: [
+    ["path", { d: "M12 5v14" }],
+    ["path", { d: "M5 12h14" }],
+  ],
+  file: [
+    ["path", { d: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" }],
+    ["path", { d: "M14 2v6h6" }],
+    ["path", { d: "M8 13h8" }],
+    ["path", { d: "M8 17h6" }],
+  ],
+  more: [
+    ["circle", { cx: "12", cy: "12", r: "1" }],
+    ["circle", { cx: "19", cy: "12", r: "1" }],
+    ["circle", { cx: "5", cy: "12", r: "1" }],
+  ],
+  book: [
+    ["path", { d: "M4 19.5A2.5 2.5 0 0 1 6.5 17H20" }],
+    ["path", { d: "M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" }],
+  ],
+  users: [
+    ["path", { d: "M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" }],
+    ["circle", { cx: "9", cy: "7", r: "4" }],
+    ["path", { d: "M23 21v-2a4 4 0 0 0-3-3.87" }],
+    ["path", { d: "M16 3.13a4 4 0 0 1 0 7.75" }],
+  ],
+  user: [
+    ["path", { d: "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" }],
+    ["circle", { cx: "12", cy: "7", r: "4" }],
+  ],
+  logout: [
+    ["path", { d: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" }],
+    ["polyline", { points: "16 17 21 12 16 7" }],
+    ["line", { x1: "21", y1: "12", x2: "9", y2: "12" }],
+  ],
+};
+
+export function criarElemento(tag, atributos = {}, filhos = []) {
+  const el = document.createElement(tag);
+  for (const [chave, valor] of Object.entries(atributos)) {
+    if (valor === undefined || valor === null || valor === false) continue;
+    if (chave === "className") {
+      el.className = valor;
+    } else if (chave === "textContent") {
+      el.textContent = String(valor);
+    } else if (chave.startsWith("on") && typeof valor === "function") {
+      el.addEventListener(chave.slice(2).toLowerCase(), valor);
+    } else if (valor === true) {
+      el.setAttribute(chave, "");
+    } else {
+      el.setAttribute(chave, String(valor));
+    }
+  }
+
+  for (const filho of filhos) {
+    if (filho === null || filho === undefined || filho === false) continue;
+    if (typeof filho === "string" || typeof filho === "number") {
+      el.appendChild(document.createTextNode(String(filho)));
+    } else {
+      el.appendChild(filho);
+    }
+  }
+  return el;
+}
+
+export function criarIcone(nome, classe = "icone") {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "1.75");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("class", classe);
+
+  const formas = CAMINHOS_ICONES[nome] || [];
+  for (const [tag, attrs] of formas) {
+    const forma = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      forma.setAttribute(k, v);
+    }
+    svg.appendChild(forma);
+  }
+  return svg;
+}
+
+export function mostrarToast(mensagem, duracaoMs = 4000) {
+  const regiao = document.getElementById("toast-regiao");
+  if (!regiao) return;
+
+  const toast = criarElemento("div", { className: "toast", textContent: mensagem });
+  regiao.appendChild(toast);
+
+  window.setTimeout(() => {
+    toast.remove();
+  }, duracaoMs);
+}

@@ -1,0 +1,11 @@
+{
+  "name": "Relatório Pastoral",
+  "short_name": "Relatório",
+  "description": "Caderno pastoral anual para o Relatório do Ministro Presbiteriano.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7F8F5",
+  "theme_color": "#00331F",
+  "lang": "pt-BR",
+  "icons": []
+}
