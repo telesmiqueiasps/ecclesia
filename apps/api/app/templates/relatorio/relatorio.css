@@ -1,0 +1,306 @@
+@page {
+  size: A4 portrait;
+  margin: 12mm 12mm 14mm 12mm;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Liberation Sans", "DejaVu Sans", Arial, sans-serif;
+  font-size: 9pt;
+  line-height: 1.38;
+  color: #111111;
+}
+
+/* Marca d'água discreta quando o relatório ainda é rascunho */
+.marca-rascunho {
+  position: fixed;
+  top: 42%;
+  left: 10%;
+  width: 80%;
+  text-align: center;
+  font-size: 64pt;
+  font-weight: 700;
+  letter-spacing: 8pt;
+  color: rgba(179, 38, 30, 0.11);
+  transform: rotate(-32deg);
+  z-index: 999;
+  pointer-events: none;
+}
+
+/* Banner superior */
+.banner {
+  background: #00331F;
+  color: #FFFFFF;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid #00331F;
+}
+
+.banner-img {
+  width: 100%;
+  display: block;
+}
+
+.banner-titulo {
+  font-size: 20pt;
+  font-weight: 700;
+  line-height: 1.12;
+  margin: 0;
+}
+
+.banner-direita {
+  text-align: right;
+  font-size: 9.5pt;
+  font-weight: 600;
+  letter-spacing: 0.5pt;
+  color: #E3F0DC;
+}
+
+.banner-logo {
+  max-height: 52px;
+  max-width: 180px;
+}
+
+/* Tabelas do formulário */
+table.form-tabela {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: -1px;
+}
+
+table.form-tabela td,
+table.form-tabela th {
+  border: 1px solid #555555;
+  padding: 4px 6px;
+  vertical-align: middle;
+}
+
+.rotulo {
+  font-weight: 700;
+  font-size: 8.5pt;
+  white-space: nowrap;
+}
+
+.valor {
+  font-size: 9pt;
+  overflow-wrap: break-word;
+}
+
+.centro {
+  text-align: center;
+}
+
+.faixa-verde {
+  background: #92D050;
+  color: #000000;
+  font-weight: 700;
+  font-size: 9.5pt;
+  text-align: center;
+  padding: 5px 8px;
+  border: 1px solid #555555;
+  margin-top: 6px;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+.faixa-abertura {
+  background: #00331F;
+  color: #FFFFFF;
+  text-align: center;
+  padding: 10px 14px;
+  border: 1px solid #00331F;
+  margin-top: 8px;
+  break-inside: avoid;
+}
+
+.faixa-abertura-titulo {
+  font-weight: 700;
+  font-size: 10pt;
+  margin: 0 0 4px 0;
+  text-transform: uppercase;
+}
+
+.faixa-abertura-epigrafe {
+  color: #92D050;
+  font-style: italic;
+  font-size: 8.8pt;
+  margin: 0 0 6px 0;
+}
+
+.faixa-abertura-texto {
+  font-size: 8.5pt;
+  margin: 0;
+}
+
+.cabecalho-secao {
+  background: #E3F0DC;
+  border: 1px solid #555555;
+  padding: 7px 10px;
+  margin-top: 10px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+.cabecalho-secao-titulo {
+  font-weight: 700;
+  font-size: 10.5pt;
+  color: #00331F;
+}
+
+.cabecalho-secao-epigrafe {
+  font-style: italic;
+  font-size: 9pt;
+  color: #1C241F;
+}
+
+.caixa-tutorial {
+  border: 1px solid #555555;
+  border-top: 0;
+  padding: 5px 8px;
+  font-size: 8.5pt;
+  background: #FFFFFF;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+.caixa-pergunta {
+  border: 1px solid #555555;
+  border-top: 0;
+  padding: 5px 8px 8px 8px;
+  min-height: 46px;
+}
+
+.enunciado {
+  font-size: 8.5pt;
+  margin-bottom: 4px;
+  color: #111111;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+.resposta-texto {
+  font-size: 9pt;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  color: #000000;
+  min-height: 22px;
+}
+
+.faixa-cinza {
+  background: #C2C2C2;
+  color: #000000;
+  font-weight: 700;
+  font-size: 9pt;
+  text-align: center;
+  padding: 4px 8px;
+  border: 1px solid #555555;
+  margin-top: 10px;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+.subfaixa-info {
+  border: 1px solid #555555;
+  border-top: 0;
+  padding: 3px 8px;
+  text-align: center;
+  font-size: 8pt;
+  background: #F7F7F7;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+/* Caixas de marcação e escala de resultados */
+.opcoes-linha {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+}
+
+.chk {
+  font-family: "DejaVu Sans", sans-serif;
+  font-size: 10pt;
+  margin-right: 3px;
+}
+
+.escala-grid {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 4px;
+}
+
+.escala-grid td {
+  border: 0;
+  padding: 4px 6px;
+  width: 33.33%;
+  vertical-align: middle;
+}
+
+.escala-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 8.8pt;
+}
+
+.escala-icone {
+  width: 22px;
+  height: 22px;
+  vertical-align: middle;
+}
+
+/* Fechamento e rodapé */
+.fechamento {
+  border: 1px solid #555555;
+  border-top: 0;
+  padding: 18px 16px 14px 16px;
+  break-inside: avoid;
+}
+
+.fechamento-linha {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.fechamento-campo {
+  flex: 1;
+}
+
+.fechamento-valor {
+  border-bottom: 1px solid #555555;
+  min-height: 18px;
+  padding: 0 4px 2px 4px;
+  margin-bottom: 2px;
+}
+
+.fechamento-assinatura {
+  margin-top: 24px;
+  width: 65%;
+  border-top: 1px solid #555555;
+  padding-top: 4px;
+  font-size: 8.5pt;
+}
+
+.rodape-oficial {
+  background: #00331F;
+  color: #92D050;
+  text-align: center;
+  font-size: 8.5pt;
+  font-weight: 600;
+  padding: 5px 8px;
+  border: 1px solid #00331F;
+  margin-top: 6px;
+}

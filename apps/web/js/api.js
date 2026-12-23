@@ -150,3 +150,65 @@ export function excluirAnotacao(id) {
     metodo: "DELETE",
   });
 }
+
+export function obterPendencias(ano) {
+  return requisicaoApi(`/api/v1/relatorios/${encodeURIComponent(ano)}/pendencias`);
+}
+
+export function finalizarRelatorio(ano) {
+  return requisicaoApi(`/api/v1/relatorios/${encodeURIComponent(ano)}/finalizar`, {
+    metodo: "POST",
+  });
+}
+
+export function reabrirRelatorio(ano) {
+  return requisicaoApi(`/api/v1/relatorios/${encodeURIComponent(ano)}/reabrir`, {
+    metodo: "POST",
+  });
+}
+
+export function listarEmissoes(ano) {
+  return requisicaoApi(`/api/v1/relatorios/${encodeURIComponent(ano)}/emissoes`);
+}
+
+export async function obterPdfRelatorioBlob(ano, { versao = null, inline = false } = {}) {
+  const token = await obterTokenAcesso();
+  if (!token) {
+    throw new ApiError("Sessão não encontrada. Faça login novamente.", 401, "nao_autorizado");
+  }
+
+  const params = new URLSearchParams();
+  if (versao) params.set("versao", String(versao));
+  if (inline) params.set("inline", "true");
+  const qs = params.toString();
+
+  atualizarEstado({ apiStatus: "conectando" });
+  try {
+    const resposta = await fetch(
+      montarUrl(`/api/v1/relatorios/${encodeURIComponent(ano)}/pdf${qs ? `?${qs}` : ""}`),
+      {
+        method: "GET",
+        headers: { Authorization: `Bearer ${token}`, Accept: "application/pdf" },
+      }
+    );
+
+    if (!resposta.ok) {
+      let mensagem = "Não foi possível gerar o PDF.";
+      try {
+        const erroJson = await resposta.json();
+        if (erroJson?.erro) mensagem = erroJson.erro;
+      } catch {
+        // mantém mensagem padrão
+      }
+      atualizarEstado({ apiStatus: resposta.status >= 500 ? "erro" : "conectado" });
+      throw new ApiError(mensagem, resposta.status, "erro_pdf");
+    }
+
+    atualizarEstado({ apiStatus: "conectado" });
+    return await resposta.blob();
+  } catch (erro) {
+    if (erro instanceof ApiError) throw erro;
+    atualizarEstado({ apiStatus: "erro" });
+    throw new ApiError("Não foi possível conectar ao servidor para gerar o PDF.", 0, "sem_conexao");
+  }
+}

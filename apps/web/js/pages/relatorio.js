@@ -145,11 +145,27 @@ export function renderizarRelatorioHub(container) {
       }),
     ]);
 
+    const cartaoEmitir = criarElemento("a", { href: "#/emitir", className: "cartao-secao" }, [
+      criarElemento("div", { className: "cartao-secao-topo" }, [
+        criarElemento("span", { className: "badge-letra", textContent: "PDF" }),
+        criarElemento("span", {
+          className: "badge-progresso",
+          textContent: relatorio?.status === "finalizado" ? "Finalizado" : "Rascunho",
+        }),
+      ]),
+      criarElemento("h3", { textContent: "Emitir Relatório (PDF)" }),
+      criarElemento("p", {
+        className: "texto-suave",
+        textContent: "Conferir pendências, pré-visualizar, finalizar versão oficial e baixar o PDF (CSM/IPB 2022 v2.0).",
+      }),
+    ]);
+
     const grade = criarElemento("div", { className: "grade-cards" }, [
       blocoIdentificacao,
       ...cartoesSecoes,
       cartaoMinisterio,
       cartaoOutras,
+      cartaoEmitir,
     ]);
 
     container.appendChild(grade);

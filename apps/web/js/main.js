@@ -1,6 +1,7 @@
 import { inicializarAutenticacao, sair } from "./auth.js";
 import { abrirModalRegistroRapido } from "./components/registro-rapido.js";
 import { criarElemento, criarIcone, mostrarToast } from "./components/ui.js";
+import { renderizarEmitir } from "./pages/emitir.js";
 import { renderizarInicio } from "./pages/inicio.js";
 import { renderizarIdentificacao } from "./pages/identificacao.js";
 import { renderizarLogin } from "./pages/login.js";
@@ -22,7 +23,7 @@ const ITENS_SIDEBAR = [
 ];
 
 const ROTAS_ATIVIDADES = new Set(["/atividades", "/atos", "/doutrinacao", "/visitas"]);
-const ROTAS_RELATORIO = new Set(["/relatorio", "/ministerio", "/outras", "/secao/A", "/secao/B", "/secao/C", "/secao/D"]);
+const ROTAS_RELATORIO = new Set(["/relatorio", "/ministerio", "/outras", "/emitir", "/secao/A", "/secao/B", "/secao/C", "/secao/D"]);
 
 function grupoDaRota(rota) {
   if (rota === "/atos" || rota === "/atividades") return "atos";
@@ -242,6 +243,8 @@ function renderizarConteudo(container, rota) {
     renderizarMinisterio(container);
   } else if (rota === "/outras") {
     renderizarOutras(container);
+  } else if (rota === "/emitir") {
+    renderizarEmitir(container);
   } else if (rota.startsWith("/secao/")) {
     const letra = rota.replace("/secao/", "").toUpperCase();
     renderizarSecaoAvaliacao(container, letra);

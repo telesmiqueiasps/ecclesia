@@ -1,0 +1,377 @@
+{% macro caixa_chk(marcado) -%}<span class="chk">{% if marcado %}&#9746;{% else %}&#9744;{% endif %}</span>{%- endmacro %}
+
+{% macro bloco_escala(valor, numero_prefixo='') %}
+<div class="caixa-pergunta">
+  <div class="enunciado">{{ numero_prefixo }}Os resultados obtidos foram:</div>
+  <table class="escala-grid">
+    <tr>
+      <td>
+        <span class="escala-item">
+          <svg class="escala-icone" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" fill="#F4D35E" stroke="#7A5B00" stroke-width="1.2"/>
+            <circle cx="9" cy="10" r="1.2" fill="#333"/>
+            <circle cx="15" cy="10" r="1.2" fill="#333"/>
+            <path d="M8.5 16c1-1.6 6-1.6 7 0" fill="none" stroke="#333" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+          {{ caixa_chk(valor == 'aquem') }} Aquém do esperado
+        </span>
+      </td>
+      <td>
+        <span class="escala-item">
+          <svg class="escala-icone" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" fill="#F4D35E" stroke="#7A5B00" stroke-width="1.2"/>
+            <circle cx="9" cy="10" r="1.2" fill="#333"/>
+            <circle cx="15" cy="10" r="1.2" fill="#333"/>
+            <path d="M8.5 14.5c1.2 1.4 5.8 1.4 7 0" fill="none" stroke="#333" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+          {{ caixa_chk(valor == 'razoaveis') }} Razoáveis
+        </span>
+      </td>
+      <td>
+        <span class="escala-item">
+          <svg class="escala-icone" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" fill="#F4D35E" stroke="#7A5B00" stroke-width="1.2"/>
+            <circle cx="9" cy="9.5" r="1.2" fill="#333"/>
+            <circle cx="15" cy="9.5" r="1.2" fill="#333"/>
+            <path d="M7.5 13.5c1.5 3.2 7.5 3.2 9 0z" fill="#A63A2B" stroke="#333" stroke-width="1"/>
+          </svg>
+          {{ caixa_chk(valor == 'muito_bons') }} Muito bons
+        </span>
+      </td>
+    </tr>
+  </table>
+</div>
+{% endmacro %}
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Relatório do Ministro Presbiteriano — {{ dados.ano }}</title>
+    <link rel="stylesheet" href="relatorio.css" />
+  </head>
+  <body>
+    {% if eh_rascunho %}
+      <div class="marca-rascunho">RASCUNHO</div>
+    {% endif %}
+
+    {% if banner_uri %}
+      <img src="{{ banner_uri }}" alt="Relatório do Ministro Presbiteriano" class="banner-img" />
+    {% else %}
+      <div class="banner">
+        <div class="banner-titulo">Relatório do<br />Ministro Presbiteriano</div>
+        <div class="banner-direita">
+          {% if logo_uri %}
+            <img src="{{ logo_uri }}" alt="Igreja Presbiteriana do Brasil" class="banner-logo" />
+          {% else %}
+            IGREJA PRESBITERIANA<br />DO BRASIL
+          {% endif %}
+        </div>
+      </div>
+    {% endif %}
+
+    <!-- Cabeçalho -->
+    <table class="form-tabela">
+      <tr>
+        <td class="rotulo" style="width: 14%;">SÍNODO</td>
+        <td class="valor" style="width: 44%;">{{ ident.sinodo or '' }}</td>
+        <td class="rotulo centro" style="width: 10%;">SIGLA</td>
+        <td class="valor centro" style="width: 12%;">{{ ident.sinodo_sigla or '' }}</td>
+        <td class="rotulo centro" rowspan="2" style="width: 9%;">ANO</td>
+        <td class="valor centro" rowspan="2" style="width: 11%; font-weight: 700;">{{ dados.ano }}</td>
+      </tr>
+      <tr>
+        <td class="rotulo">PRESBITÉRIO</td>
+        <td class="valor">{{ ident.presbiterio or '' }}</td>
+        <td class="rotulo centro">SIGLA</td>
+        <td class="valor centro">{{ ident.presbiterio_sigla or '' }}</td>
+      </tr>
+    </table>
+
+    <!-- I. IDENTIFICAÇÃO DO MINISTRO -->
+    <div class="faixa-verde">I. IDENTIFICAÇÃO DO MINISTRO</div>
+    <table class="form-tabela">
+      <tr>
+        <td class="rotulo" style="width: 15%;">NOME</td>
+        <td class="valor" colspan="5">{{ ident.nome or '' }}</td>
+        <td class="rotulo" style="width: 12%;">Aniversário</td>
+        <td class="valor centro" style="width: 14%;">{{ aniversario_fmt }}</td>
+      </tr>
+      <tr>
+        <td class="rotulo">E-mail</td>
+        <td class="valor" colspan="7">{{ ident.email or '' }}</td>
+      </tr>
+      <tr>
+        <td class="rotulo">Estado Civil</td>
+        <td class="valor" colspan="7">
+          <span class="opcoes-linha">
+            <span>{{ caixa_chk(ident.estado_civil == 'Casado') }} Casado</span>
+            <span>{{ caixa_chk(ident.estado_civil == 'Solteiro') }} Solteiro</span>
+            <span>{{ caixa_chk(ident.estado_civil == 'Viúvo') }} Viúvo</span>
+            <span>{{ caixa_chk(ident.estado_civil == 'Divorciado') }} Divorciado</span>
+          </span>
+        </td>
+      </tr>
+      <tr>
+        <td class="rotulo">Cônjuge</td>
+        <td class="valor" colspan="4">{{ ident.conjuge or '' }}</td>
+        <td class="rotulo" colspan="2">Número de Dependentes</td>
+        <td class="valor centro">{{ ident.numero_dependentes if ident.numero_dependentes is not none else '' }}</td>
+      </tr>
+      <tr>
+        <td class="rotulo">Filhos</td>
+        <td class="valor" colspan="7">{{ filhos_fmt }}</td>
+      </tr>
+      <tr>
+        <td class="rotulo">Endereço</td>
+        <td class="valor" colspan="7">{{ ident.endereco or '' }}</td>
+      </tr>
+      <tr>
+        <td class="rotulo">Bairro</td>
+        <td class="valor" style="width: 22%;">{{ ident.bairro or '' }}</td>
+        <td class="rotulo" style="width: 9%;">Cidade</td>
+        <td class="valor" style="width: 22%;">{{ ident.cidade or '' }}</td>
+        <td class="rotulo centro" style="width: 5%;">UF</td>
+        <td class="valor centro" style="width: 6%;">{{ ident.uf or '' }}</td>
+        <td class="rotulo centro" style="width: 7%;">CEP</td>
+        <td class="valor centro">{{ ident.cep or '' }}</td>
+      </tr>
+      <tr>
+        <td class="rotulo" colspan="2">Dedicação ao Ministério</td>
+        <td class="valor" colspan="2">
+          <span class="opcoes-linha">
+            <span>{{ caixa_chk(ident.dedicacao == 'Integral') }} Integral</span>
+            <span>{{ caixa_chk(ident.dedicacao == 'Parcial') }} Parcial</span>
+          </span>
+        </td>
+        <td class="rotulo">Férias</td>
+        <td class="valor" colspan="3">
+          <span class="opcoes-linha">
+            <span>{{ caixa_chk(ident.ferias == 'Regular') }} Regular</span>
+            <span>{{ caixa_chk(ident.ferias == 'Parcial') }} Parcial</span>
+            <span>{{ caixa_chk(ident.ferias == 'Não teve') }} Não teve</span>
+          </span>
+        </td>
+      </tr>
+      <tr>
+        <td class="rotulo" colspan="2">Aposentadoria Oficial</td>
+        <td class="valor" colspan="2">
+          <span class="opcoes-linha">
+            <span>{{ caixa_chk(ident.aposentadoria_oficial is sameas true) }} Sim</span>
+            <span>{{ caixa_chk(ident.aposentadoria_oficial is sameas false) }} Não</span>
+          </span>
+        </td>
+        <td class="rotulo" colspan="2">Aposentadoria Privada</td>
+        <td class="valor" colspan="2">
+          <span class="opcoes-linha">
+            <span>{{ caixa_chk(ident.aposentadoria_privada is sameas true) }} Sim</span>
+            <span>{{ caixa_chk(ident.aposentadoria_privada is sameas false) }} Não</span>
+          </span>
+        </td>
+      </tr>
+      <tr>
+        <td class="rotulo" colspan="2">Plano de Saúde</td>
+        <td class="valor" colspan="2">
+          <span class="opcoes-linha">
+            <span>{{ caixa_chk(ident.plano_saude is sameas true) }} Sim</span>
+            <span>{{ caixa_chk(ident.plano_saude is sameas false) }} Não</span>
+          </span>
+        </td>
+        <td class="rotulo" colspan="2" style="white-space: normal;">Contribui para o INSS sobre o valor das Côngruas?</td>
+        <td class="valor" colspan="2">
+          <span class="opcoes-linha">
+            <span>{{ caixa_chk(ident.contribui_inss_congruas is sameas true) }} Sim</span>
+            <span>{{ caixa_chk(ident.contribui_inss_congruas is sameas false) }} Não</span>
+          </span>
+        </td>
+      </tr>
+      <tr>
+        <td class="rotulo" colspan="2" style="white-space: normal;">Contribui para a Previdência Privada?</td>
+        <td class="valor" colspan="2">
+          <span class="opcoes-linha">
+            <span>{{ caixa_chk(ident.contribui_previdencia_privada is sameas true) }} Sim</span>
+            <span>{{ caixa_chk(ident.contribui_previdencia_privada is sameas false) }} Não</span>
+          </span>
+        </td>
+        <td class="rotulo" colspan="2" style="white-space: normal;">Côngruas igual ou maior ao Piso do Presbitério?</td>
+        <td class="valor" colspan="2">
+          <span class="opcoes-linha">
+            <span>{{ caixa_chk(ident.congruas_piso_presbiterio is sameas true) }} Sim</span>
+            <span>{{ caixa_chk(ident.congruas_piso_presbiterio is sameas false) }} Não</span>
+          </span>
+        </td>
+      </tr>
+    </table>
+
+    <!-- II. CAMPO DE TRABALHO -->
+    <div class="faixa-verde">II. CAMPO DE TRABALHO</div>
+    <table class="form-tabela">
+      <tr>
+        <td class="rotulo" style="width: 18%;">Igreja(s)</td>
+        <td class="valor">{{ igrejas_fmt }}</td>
+      </tr>
+      <tr>
+        <td class="rotulo">Congregação(ões)</td>
+        <td class="valor">{{ congregacoes_fmt }}</td>
+      </tr>
+    </table>
+
+    <!-- Abertura Parte III -->
+    <div class="faixa-abertura">
+      <div class="faixa-abertura-titulo">Instrumento de Desenvolvimento Continuado do Pastor e seu Ministério</div>
+      <div class="faixa-abertura-epigrafe">Dar-vos-ei pastores segundo o meu coração, que vos apascentem com conhecimento e com inteligência. Jeremias 3.15</div>
+      <div class="faixa-abertura-texto">Nas seções abaixo, o ministro presbiteriano será encorajado a pensar sua vida e ministério, avaliando o ano findo e planejando o futuro, ao mesmo tempo em que informa alguns dados quantitativos essenciais.</div>
+    </div>
+
+    <!-- III. AVALIAÇÃO & PLANEJAMENTO PASTORAL -->
+    <div class="faixa-verde">III. AVALIAÇÃO &amp; PLANEJAMENTO PASTORAL</div>
+
+    {% for secao in secoes %}
+      <div class="cabecalho-secao">
+        <span class="cabecalho-secao-titulo">{{ secao.letra }}. {{ secao.titulo | upper }}</span>
+        <span class="cabecalho-secao-epigrafe">“{{ secao.epigrafe }}”</span>
+      </div>
+      <div class="caixa-tutorial"><strong>Tutorial:</strong> {{ secao.tutorial }}</div>
+
+      <div class="caixa-pergunta">
+        <div class="enunciado">{{ secao.p1_label }}</div>
+        <div class="resposta-texto">{{ secao.valores.p1 or '' }}</div>
+      </div>
+
+      <div class="caixa-pergunta">
+        <div class="enunciado">{{ secao.p2_label }}</div>
+        <div class="resposta-texto">{{ secao.valores.p2 or '' }}</div>
+      </div>
+
+      {{ bloco_escala(secao.valores.p3_resultado, '3. ') }}
+
+      <div class="caixa-pergunta">
+        <div class="enunciado">{{ secao.p4_label }}</div>
+        <div class="resposta-texto">{{ secao.valores.p4 or '' }}</div>
+      </div>
+
+      <div class="caixa-pergunta">
+        <div class="enunciado">{{ secao.p5_label }}</div>
+        <div class="resposta-texto">{{ secao.valores.p5 or '' }}</div>
+      </div>
+
+      {% if secao.letra == 'A' %}
+        <!-- Quadro Atos Pastorais -->
+        <div class="faixa-cinza">ATOS PASTORAIS</div>
+        <div class="subfaixa-info">Para cada categoria listada abaixo, indique a quantidade aproximada de atos realizados, de Janeiro a Dezembro do ano findo.</div>
+        <table class="form-tabela">
+          <tr>
+            <td style="width: 38%;">Santas Ceias</td>
+            <td class="centro" style="width: 12%; font-weight: 700;">{{ totais.get('santa_ceia', 0) }}</td>
+            <td style="width: 38%;">Batismos Infantis</td>
+            <td class="centro" style="width: 12%; font-weight: 700;">{{ totais.get('batismo_infantil', 0) }}</td>
+          </tr>
+          <tr>
+            <td>Bênçãos Nupciais (com ou sem efeito civil)</td>
+            <td class="centro" style="font-weight: 700;">{{ totais.get('bencao_nupcial', 0) }}</td>
+            <td>Profissões de Fé</td>
+            <td class="centro" style="font-weight: 700;">{{ totais.get('profissao_fe', 0) }}</td>
+          </tr>
+          <tr>
+            <td>Funerais</td>
+            <td class="centro" style="font-weight: 700;">{{ totais.get('funeral', 0) }}</td>
+            <td>Profissões de Fé &amp; Batismos</td>
+            <td class="centro" style="font-weight: 700;">{{ totais.get('profissao_fe_batismo', 0) }}</td>
+          </tr>
+        </table>
+
+        <!-- Art. 37 CI/IPB -->
+        <div class="faixa-cinza">MINISTÉRIO DESIGNADO NOS TERMOS DO ARTIGO 37 DA CI/IPB</div>
+        <div class="subfaixa-info">Descrição das atividades</div>
+        <div class="caixa-pergunta">
+          <div class="resposta-texto">{{ dados.ministerio_art37 or '' }}</div>
+        </div>
+
+        <!-- Atuação Conciliar -->
+        <div class="faixa-cinza">ATUAÇÃO CONCILIAR</div>
+        <div class="subfaixa-info">Enumerar Cargos em Comissões Executivas dos Concílios, Secretarias de Causas, Juntas, Comissões e Autarquias, no ano findo.</div>
+        <div class="caixa-pergunta">
+          <div class="resposta-texto">{{ dados.atuacao_conciliar or '' }}</div>
+        </div>
+      {% elif secao.letra == 'B' %}
+        <!-- Quadro Doutrinação -->
+        <div class="faixa-cinza">DOUTRINAÇÃO</div>
+        <div class="subfaixa-info">Para cada categoria listada abaixo, indique a quantidade aproximada de atividades realizadas, de Janeiro a Dezembro do ano findo.</div>
+        <table class="form-tabela">
+          <tr>
+            <td>Pregações</td>
+            <td class="centro" style="font-weight: 700;">{{ totais.get('pregacao', 0) }}</td>
+            <td>Evangelização</td>
+            <td class="centro" style="font-weight: 700;">{{ totais.get('evangelizacao', 0) }}</td>
+            <td>Discipulado</td>
+            <td class="centro" style="font-weight: 700;">{{ totais.get('discipulado', 0) }}</td>
+            <td>Artigos</td>
+            <td class="centro" style="font-weight: 700;">{{ totais.get('artigo', 0) }}</td>
+            <td>Produção Online</td>
+            <td class="centro" style="font-weight: 700;">{{ totais.get('producao_online', 0) }}</td>
+          </tr>
+          <tr>
+            <td>Outros</td>
+            <td class="centro" style="font-weight: 700;">{{ totais.get('outros', 0) }}</td>
+            <td colspan="8" class="valor">{{ outros_descricoes_fmt }}</td>
+          </tr>
+        </table>
+      {% elif secao.letra == 'C' %}
+        <!-- Quadro Visitas -->
+        <div class="faixa-cinza">VISITAS</div>
+        <div class="subfaixa-info">Para cada categoria listada abaixo, indique a quantidade aproximada de visitas realizadas, de Janeiro a Dezembro do ano findo.</div>
+        <table class="form-tabela">
+          <tr>
+            <td style="width: 38%;">Lares</td>
+            <td class="centro" style="width: 12%; font-weight: 700;">{{ totais.get('lares', 0) }}</td>
+            <td style="width: 38%;">Aconselhamentos e Orientações</td>
+            <td class="centro" style="width: 12%; font-weight: 700;">{{ totais.get('aconselhamento', 0) }}</td>
+          </tr>
+          <tr>
+            <td>Reuniões de Oração</td>
+            <td class="centro" style="font-weight: 700;">{{ totais.get('reuniao_oracao', 0) }}</td>
+            <td>Capelania (hospitais, escolas, etc.)</td>
+            <td class="centro" style="font-weight: 700;">{{ totais.get('capelania', 0) }}</td>
+          </tr>
+          <tr>
+            <td>Pontos de Pregação, Congregações ou Campos Missionários</td>
+            <td class="centro" style="font-weight: 700;">{{ totais.get('ponto_pregacao', 0) }}</td>
+            <td>Departamentos da Igreja</td>
+            <td class="centro" style="font-weight: 700;">{{ totais.get('departamento', 0) }}</td>
+          </tr>
+        </table>
+      {% endif %}
+    {% endfor %}
+
+    <!-- IV. OUTRAS ATIVIDADES -->
+    <div class="faixa-verde">IV. OUTRAS ATIVIDADES</div>
+    <div class="caixa-pergunta">
+      <div class="enunciado">Mencionar realizações não previstas nos campos precedentes (atividades paraeclesiásticas, cursos, congressos, leituras mais marcantes etc.), bem como atividades seculares (ex.: advocacia, jornalismo, ensino etc.).</div>
+      <div class="resposta-texto">{{ dados.outras_atividades or '' }}</div>
+    </div>
+    {{ bloco_escala(dados.outras_atividades_resultado) }}
+
+    <!-- V. OUTRAS INFORMAÇÕES -->
+    <div class="faixa-verde">V. OUTRAS INFORMAÇÕES</div>
+    <div class="caixa-pergunta">
+      <div class="enunciado">Mencionar qualquer informação relevante, que não tenha sido contemplada nos campos anteriores.</div>
+      <div class="resposta-texto">{{ dados.outras_informacoes or '' }}</div>
+    </div>
+
+    <!-- Fechamento -->
+    <div class="fechamento">
+      <div class="fechamento-linha">
+        <div class="fechamento-campo">
+          <div class="fechamento-valor">{{ dados.local or '' }}</div>
+          <div style="font-size: 8.5pt;">Local</div>
+        </div>
+        <div class="fechamento-campo" style="max-width: 180px;">
+          <div class="fechamento-valor centro">{{ data_assinatura_fmt }}</div>
+          <div class="centro" style="font-size: 8.5pt;">Data</div>
+        </div>
+      </div>
+      <div class="fechamento-assinatura">Assinatura do Ministro</div>
+    </div>
+
+    <div class="rodape-oficial">CSM/IPB - 2022.v2.0</div>
+  </body>
+</html>
