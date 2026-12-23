@@ -2,6 +2,9 @@
   publish = "apps/web"
   command = "node scripts/build-web-config.mjs"
 
+[build.environment]
+  SECRETS_SCAN_OMIT_KEYS = "API_URL,SUPABASE_URL,SUPABASE_ANON_KEY"
+
 [[redirects]]
   from = "/*"
   to = "/index.html"
