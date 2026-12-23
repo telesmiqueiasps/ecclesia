@@ -1,5 +1,6 @@
 import { atualizarAnotacao, criarAnotacao, excluirAnotacao, listarAnotacoes } from "../api.js";
-import { dataPadraoParaAno, formatarDataBr } from "../store.js";
+import { enfileirarOperacao, lerCache, salvarCache, sincronizarFila } from "../offline.js";
+import { dataPadraoParaAno, formatarDataBr, gerarUuid } from "../store.js";
 import { criarElemento, criarIcone, mostrarToast } from "./ui.js";
 
 export function criarControladorAnotacoes({ ano, secao, titulo = "Anotações do ano" }) {
@@ -8,13 +9,25 @@ export function criarControladorAnotacoes({ ano, secao, titulo = "Anotações do
   let editandoId = null;
   const containers = new Set();
 
+  const chaveCache = `anotacoes:${ano}:${secao}`;
+
   async function carregar() {
     carregando = true;
     redesenharTodos();
     try {
-      lista = await listarAnotacoes({ ano, secao });
+      if (navigator.onLine) {
+        lista = await listarAnotacoes({ ano, secao });
+        await salvarCache(chaveCache, lista);
+      } else {
+        lista = (await lerCache(chaveCache)) || [];
+      }
     } catch (erro) {
-      mostrarToast(erro.message || "Não foi possível carregar as anotações.");
+      const emCache = await lerCache(chaveCache);
+      if (emCache) {
+        lista = emCache;
+      } else {
+        mostrarToast(erro.message || "Não foi possível carregar as anotações.");
+      }
     } finally {
       carregando = false;
       redesenharTodos();
@@ -45,16 +58,27 @@ export function criarControladorAnotacoes({ ano, secao, titulo = "Anotações do
 
       btnAdicionar.disabled = true;
       btnAdicionar.textContent = "Salvando...";
+      const payload = { ano, secao, texto, data: dataPadraoParaAno(ano) };
       try {
-        await criarAnotacao({
-          ano,
-          secao,
-          texto,
-          data: dataPadraoParaAno(ano),
-        });
-        textarea.value = "";
-        await carregar();
-        mostrarToast("Anotação salva.");
+        if (navigator.onLine) {
+          await criarAnotacao(payload);
+          textarea.value = "";
+          await carregar();
+          mostrarToast("Anotação salva.");
+        } else {
+          const tempId = gerarUuid();
+          await enfileirarOperacao({
+            chave: `anotacao:${tempId}`,
+            tipo: "anotacao_criar",
+            payload,
+          });
+          lista = [{ id: tempId, ...payload, pendente: true }, ...lista];
+          await salvarCache(chaveCache, lista);
+          textarea.value = "";
+          redesenharTodos();
+          mostrarToast("Anotação salva offline.");
+          sincronizarFila({ silencioso: true });
+        }
       } catch (erro) {
         mostrarToast(erro.message || "Não foi possível salvar a anotação.");
         btnAdicionar.disabled = false;

@@ -1,6 +1,12 @@
 import { inicializarAutenticacao, sair } from "./auth.js";
 import { abrirModalRegistroRapido } from "./components/registro-rapido.js";
 import { criarElemento, criarIcone, mostrarToast } from "./components/ui.js";
+import {
+  contarPendencias,
+  iniciarMonitoramentoOffline,
+  limparDadosLocais,
+  sincronizarFila,
+} from "./offline.js";
 import { renderizarEmitir } from "./pages/emitir.js";
 import { renderizarIdentificacao } from "./pages/identificacao.js";
 import { renderizarInicio } from "./pages/inicio.js";
@@ -62,17 +68,75 @@ function grupoDaRota(rota) {
   return null;
 }
 
-function criarIndicadorStatus(apiStatus) {
-  // Só exibe indicador técnico se estiver conectando ou em erro (DESIGN.md)
-  if (apiStatus !== "conectando" && apiStatus !== "erro") {
-    return criarElemento("span", { "data-status-api": apiStatus, hidden: true });
+function criarIndicadorStatus(estado) {
+  const { apiStatus, online, pendentesSync, sincronizando } = estado;
+
+  if (sincronizando) {
+    return criarElemento("span", {
+      className: "status-banner conectando",
+      "data-status-api": "sincronizando",
+      textContent: "Sincronizando...",
+    });
   }
-  const texto = apiStatus === "conectando" ? "Conectando..." : "Sem conexão";
-  return criarElemento("span", {
-    className: `status-banner ${apiStatus}`,
-    "data-status-api": apiStatus,
-    textContent: texto,
-  });
+
+  if (!online) {
+    const sufixo = pendentesSync > 0 ? ` · ${pendentesSync} pendente${pendentesSync > 1 ? "s" : ""}` : "";
+    return criarElemento("span", {
+      className: "status-banner erro",
+      "data-status-api": "offline",
+      textContent: `Offline${sufixo}`,
+    });
+  }
+
+  if (pendentesSync > 0) {
+    return criarElemento("button", {
+      type: "button",
+      className: "status-banner conectando",
+      "data-status-api": "pendentes",
+      style: "border: 0; cursor: pointer;",
+      textContent: `${pendentesSync} pendente${pendentesSync > 1 ? "s" : ""} de envio`,
+      onClick: async () => {
+        const res = await sincronizarFila({ silencioso: true });
+        if (res.enviados > 0) {
+          mostrarToast(`${res.enviados} registro(s) sincronizado(s).`);
+          const mainEl = document.getElementById("conteudo-principal");
+          if (mainEl) renderizarConteudo(mainEl, obterRotaAtual());
+        }
+      },
+    });
+  }
+
+  if (apiStatus === "conectando") {
+    return criarElemento("span", {
+      className: "status-banner conectando",
+      "data-status-api": "conectando",
+      textContent: "Conectando...",
+    });
+  }
+
+  if (apiStatus === "erro") {
+    return criarElemento("span", {
+      className: "status-banner erro",
+      "data-status-api": "erro",
+      textContent: "Sem conexão",
+    });
+  }
+
+  return criarElemento("span", { "data-status-api": "ok", hidden: true });
+}
+
+async function acionarLogoutSeguro() {
+  const pendentes = await contarPendencias();
+  if (pendentes > 0) {
+    const ok = window.confirm(
+      `Há ${pendentes} registro(s) pendente(s) de envio neste aparelho. Se sair agora, eles serão perdidos. Deseja sair mesmo assim?`
+    );
+    if (!ok) return;
+  }
+  await limparDadosLocais();
+  await sair();
+  mostrarToast("Sessão encerrada.");
+  navegarPara("/login");
 }
 
 function abrirMenuMaisMobile() {
@@ -125,9 +189,7 @@ function abrirMenuMaisMobile() {
           className: "sheet-menu-item perigo",
           onClick: async () => {
             fechar();
-            await sair();
-            mostrarToast("Sessão encerrada.");
-            navegarPara("/login");
+            await acionarLogoutSeguro();
           },
         },
         [criarIcone("logout"), "Sair da conta"]
@@ -173,11 +235,7 @@ function renderizarShellAutenticado(raiz, rota) {
       type: "button",
       className: "nav-item",
       title: "Sair",
-      onClick: async () => {
-        await sair();
-        mostrarToast("Sessão encerrada.");
-        navegarPara("/login");
-      },
+      onClick: acionarLogoutSeguro,
     },
     [criarIcone("logout"), criarElemento("span", { textContent: "Sair" })]
   );
@@ -237,7 +295,7 @@ function renderizarShellAutenticado(raiz, rota) {
       criarElemento("span", { className: "topo-titulo", textContent: tituloDaRota(rota) }),
     ]),
     criarElemento("div", { className: "topo-direita" }, [
-      criarIndicadorStatus(estado.apiStatus),
+      criarIndicadorStatus(estado),
       criarElemento("div", { className: "seletor-ano" }, [
         criarElemento("label", { for: "seletor-ano-topo", className: "sr-only", textContent: "Ano" }),
         selectAno,
@@ -334,10 +392,10 @@ function renderizarConteudo(container, rota) {
   }
 }
 
-function atualizarStatusNoTopo(apiStatus) {
+function atualizarStatusNoTopo(estado) {
   const indicador = document.querySelector("[data-status-api]");
   if (!indicador) return;
-  const novo = criarIndicadorStatus(apiStatus);
+  const novo = criarIndicadorStatus(estado);
   indicador.replaceWith(novo);
 }
 
@@ -350,7 +408,15 @@ async function iniciar() {
   }
 
   assinarEstado((estado) => {
-    atualizarStatusNoTopo(estado.apiStatus);
+    atualizarStatusNoTopo(estado);
+  });
+
+  iniciarMonitoramentoOffline((res) => {
+    mostrarToast(`${res.enviados} registro(s) sincronizado(s).`);
+    const mainEl = document.getElementById("conteudo-principal");
+    if (mainEl && obterEstado().sessao) {
+      renderizarConteudo(mainEl, obterRotaAtual());
+    }
   });
 
   const renderizarRota = (rota) => {

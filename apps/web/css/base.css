@@ -19,6 +19,8 @@ body {
   background-color: var(--bg-canvas);
   min-height: 100dvh;
   overflow-x: hidden;
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -84,6 +86,16 @@ select,
 textarea {
   font: inherit;
   color: inherit;
+  touch-action: manipulation;
+}
+
+/* Evita auto-zoom do iOS Safari ao focar campos em telas móveis */
+@media (max-width: 639px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
 }
 
 :focus-visible {

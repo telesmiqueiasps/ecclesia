@@ -1,11 +1,15 @@
-import {
-  excluirLancamento,
-  listarLancamentos,
-  obterTotaisAno,
-  salvarLancamento,
-} from "../api.js";
-import { abrirModalRegistroRapido } from "../components/registro-rapido.js";
+import { listarLancamentos, obterTotaisAno } from "../api.js";
+import { abrirModalRegistroRapido, garantirCategoriasCarregadas } from "../components/registro-rapido.js";
 import { criarElemento, criarIcone, mostrarToast } from "../components/ui.js";
+import {
+  enfileirarExclusaoLancamento,
+  enfileirarOperacao,
+  lerCache,
+  mesclarPendenciasEmLancamentos,
+  mesclarPendenciasEmTotais,
+  salvarCache,
+  sincronizarFila,
+} from "../offline.js";
 import { dataPadraoParaAno, formatarDataBr, gerarUuid, obterEstado } from "../store.js";
 
 const CONFIG_GRUPOS = {
@@ -58,24 +62,58 @@ export function renderizarQuantitativos(container, grupo) {
     erro = "";
     desenhar();
 
+    const chaveTotais = `totais:${anoSelecionado}`;
+    const chaveHist = `lancamentos:${anoSelecionado}:${grupo}:${mesSelecionado || "all"}:${categoriaFiltro || "all"}`;
+    let categorias = [];
     try {
-      const [resTotais, resHistorico] = await Promise.all([
-        obterTotaisAno(anoSelecionado),
-        listarLancamentos({
-          ano: anoSelecionado,
-          grupo,
-          mes: mesSelecionado ? Number(mesSelecionado) : undefined,
-          categoria_codigo: categoriaFiltro || undefined,
-        }),
-      ]);
-      totais = resTotais;
-      historico = resHistorico;
-    } catch (e) {
-      erro = e.message || "Não foi possível carregar os dados.";
-    } finally {
-      carregando = false;
-      desenhar();
+      categorias = await garantirCategoriasCarregadas();
+    } catch {
+      categorias = (await lerCache("categorias")) || [];
     }
+
+    let baseTotais = null;
+    let baseHist = null;
+
+    if (navigator.onLine) {
+      try {
+        const [resTotais, resHistorico] = await Promise.all([
+          obterTotaisAno(anoSelecionado),
+          listarLancamentos({
+            ano: anoSelecionado,
+            grupo,
+            mes: mesSelecionado ? Number(mesSelecionado) : undefined,
+            categoria_codigo: categoriaFiltro || undefined,
+          }),
+        ]);
+        baseTotais = resTotais;
+        baseHist = resHistorico;
+        await Promise.all([salvarCache(chaveTotais, resTotais), salvarCache(chaveHist, resHistorico)]);
+      } catch (e) {
+        baseTotais = await lerCache(chaveTotais);
+        baseHist = await lerCache(chaveHist);
+        if (!baseTotais && !baseHist) {
+          erro = e.message || "Não foi possível carregar os dados.";
+        }
+      }
+    } else {
+      baseTotais = await lerCache(chaveTotais);
+      baseHist = await lerCache(chaveHist);
+    }
+
+    totais = await mesclarPendenciasEmTotais(baseTotais, anoSelecionado, categorias);
+    historico = await mesclarPendenciasEmLancamentos(
+      baseHist || [],
+      {
+        ano: anoSelecionado,
+        grupo,
+        mes: mesSelecionado ? Number(mesSelecionado) : null,
+        categoria_codigo: categoriaFiltro || null,
+      },
+      categorias
+    );
+
+    carregando = false;
+    desenhar();
   }
 
   async function registrarMaisUm(cat) {
@@ -85,29 +123,46 @@ export function renderizarQuantitativos(container, grupo) {
 
     const novoId = gerarUuid();
     try {
-      const salvo = await salvarLancamento(novoId, {
-        categoria_codigo: cat.codigo,
-        data: dataPadraoParaAno(anoSelecionado),
-        quantidade: 1,
-        observacao: null,
+      await enfileirarOperacao({
+        chave: `lancamento:${novoId}`,
+        tipo: "lancamento_salvar",
+        payload: {
+          id: novoId,
+          dados: {
+            categoria_codigo: cat.codigo,
+            data: dataPadraoParaAno(anoSelecionado),
+            quantidade: 1,
+            observacao: null,
+          },
+          grupo: cat.grupo,
+          categoria_rotulo: cat.rotulo,
+          quantidadeAnterior: 0,
+        },
       });
+
+      const resSync = await sincronizarFila({ silencioso: true });
+      const ficouOffline = resSync.pendentes > 0;
 
       salvandoMaisUm = null;
       await carregarDados();
 
-      mostrarToast(`+1 em ${salvo.categoria_rotulo}`, {
-        duracaoMs: 5000,
-        acaoRotulo: "Desfazer",
-        aoAcionar: async () => {
-          try {
-            await excluirLancamento(salvo.id);
-            await carregarDados();
-            mostrarToast("Lançamento desfeito.");
-          } catch (e) {
-            mostrarToast(e.message || "Não foi possível desfazer.");
-          }
-        },
-      });
+      mostrarToast(
+        ficouOffline ? `+1 em ${cat.rotulo} (salvo offline)` : `+1 em ${cat.rotulo}`,
+        {
+          duracaoMs: 5000,
+          acaoRotulo: "Desfazer",
+          aoAcionar: async () => {
+            try {
+              await enfileirarExclusaoLancamento(novoId);
+              await sincronizarFila({ silencioso: true });
+              await carregarDados();
+              mostrarToast("Lançamento desfeito.");
+            } catch (e) {
+              mostrarToast(e.message || "Não foi possível desfazer.");
+            }
+          },
+        }
+      );
     } catch (e) {
       salvandoMaisUm = null;
       desenhar();
@@ -313,7 +368,8 @@ export function renderizarQuantitativos(container, grupo) {
                       return;
                     }
                     try {
-                      await excluirLancamento(item.id);
+                      await enfileirarExclusaoLancamento(item.id);
+                      await sincronizarFila({ silencioso: true });
                       await carregarDados();
                       mostrarToast("Lançamento excluído.");
                     } catch (e) {

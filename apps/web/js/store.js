@@ -6,6 +6,9 @@ const estado = {
   categorias: [],
   anoSelecionado: anoAtual,
   apiStatus: "ocioso", // 'ocioso' | 'conectando' | 'conectado' | 'erro'
+  online: typeof navigator !== "undefined" ? navigator.onLine : true,
+  pendentesSync: 0,
+  sincronizando: false,
   modoRecuperacaoSenha: false,
 };
 

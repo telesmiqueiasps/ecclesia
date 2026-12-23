@@ -7,6 +7,12 @@ import {
 } from "../api.js";
 import { criarElemento, criarIcone, mostrarToast } from "../components/ui.js";
 import { calcularProgressoRelatorio } from "../dados-relatorio.js";
+import {
+  lerCache,
+  mesclarPendenciasEmLancamentos,
+  mesclarPendenciasEmTotais,
+  salvarCache,
+} from "../offline.js";
 import { atualizarEstado, formatarDataBr, obterEstado } from "../store.js";
 
 function saudacaoHorario() {
@@ -30,29 +36,65 @@ export function renderizarInicio(container) {
     erroCarregamento = "";
     desenhar();
 
-    try {
-      const promessas = [
-        obterTotaisAno(anoSelecionado),
-        listarLancamentos({ ano: anoSelecionado, limite: 6 }),
-        obterRelatorio(anoSelecionado),
-      ];
-      if (!pastor) {
-        promessas.push(obterPerfilPastor());
-      }
+    const chaveTotais = `totais:${anoSelecionado}`;
+    const chaveRecentes = `recentes:${anoSelecionado}`;
+    const chaveRelatorio = `relatorio:${anoSelecionado}`;
+    const categorias = (await lerCache("categorias")) || [];
 
-      const resultados = await Promise.all(promessas);
-      totais = resultados[0];
-      recentes = resultados[1];
-      relatorio = resultados[2];
-      if (!pastor && resultados[3]) {
-        atualizarEstado({ pastor: resultados[3] });
+    let baseTotais = null;
+    let baseRecentes = null;
+    let baseRelatorio = null;
+
+    if (navigator.onLine) {
+      try {
+        const promessas = [
+          obterTotaisAno(anoSelecionado),
+          listarLancamentos({ ano: anoSelecionado, limite: 6 }),
+          obterRelatorio(anoSelecionado),
+        ];
+        if (!pastor) {
+          promessas.push(obterPerfilPastor());
+        }
+
+        const resultados = await Promise.all(promessas);
+        baseTotais = resultados[0];
+        baseRecentes = resultados[1];
+        baseRelatorio = resultados[2];
+        await Promise.all([
+          salvarCache(chaveTotais, baseTotais),
+          salvarCache(chaveRecentes, baseRecentes),
+          salvarCache(chaveRelatorio, baseRelatorio),
+        ]);
+        if (!pastor && resultados[3]) {
+          atualizarEstado({ pastor: resultados[3] });
+          await salvarCache("pastor_me", resultados[3]);
+        }
+      } catch (erro) {
+        baseTotais = await lerCache(chaveTotais);
+        baseRecentes = await lerCache(chaveRecentes);
+        baseRelatorio = await lerCache(chaveRelatorio);
+        if (!baseTotais && !baseRelatorio) {
+          erroCarregamento = erro.message;
+        }
       }
-    } catch (erro) {
-      erroCarregamento = erro.message;
-    } finally {
-      carregando = false;
-      desenhar();
+    } else {
+      baseTotais = await lerCache(chaveTotais);
+      baseRecentes = await lerCache(chaveRecentes);
+      baseRelatorio = await lerCache(chaveRelatorio);
+      if (!pastor) {
+        const pastorCache = await lerCache("pastor_me");
+        if (pastorCache) atualizarEstado({ pastor: pastorCache });
+      }
     }
+
+    totais = await mesclarPendenciasEmTotais(baseTotais, anoSelecionado, categorias);
+    recentes = (
+      await mesclarPendenciasEmLancamentos(baseRecentes || [], { ano: anoSelecionado }, categorias)
+    ).slice(0, 6);
+    relatorio = baseRelatorio;
+
+    carregando = false;
+    desenhar();
   }
 
   function criarKpiCard(rotulo, valor, rota) {

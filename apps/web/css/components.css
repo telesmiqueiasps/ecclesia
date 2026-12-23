@@ -94,20 +94,21 @@
   padding-bottom: calc(var(--altura-barra-inferior) + env(safe-area-inset-bottom, 0px) + var(--esp-4));
 }
 
-/* Topbar minimalista (56px) */
+/* Topbar minimalista (56px + safe-area iOS/Android) */
 .topo {
   position: sticky;
   top: 0;
   z-index: 20;
-  height: var(--altura-topo);
+  min-height: calc(var(--altura-topo) + env(safe-area-inset-top, 0px));
+  padding: env(safe-area-inset-top, 0px) var(--esp-4) 0 var(--esp-4);
   background: rgba(249, 248, 246, 0.92);
+  -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--border-subtle);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--esp-3);
-  padding: 0 var(--esp-4);
 }
 
 .topo-esquerda {

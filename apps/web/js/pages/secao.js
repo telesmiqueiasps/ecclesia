@@ -2,6 +2,15 @@ import { obterRelatorio, salvarAvaliacao } from "../api.js";
 import { criarControladorAnotacoes } from "../components/anotacoes-painel.js";
 import { criarElemento, criarIcone, mostrarToast } from "../components/ui.js";
 import { ENUNCIADO_P3, OPCOES_ESCALA_RESULTADO, SECOES_AVALIACAO } from "../dados-relatorio.js";
+import {
+  enfileirarOperacao,
+  lerCache,
+  lerRascunhoLocal,
+  removerRascunhoLocal,
+  salvarCache,
+  salvarRascunhoLocal,
+  sincronizarFila,
+} from "../offline.js";
 import { obterEstado } from "../store.js";
 
 function ajustarAltura(textarea) {
@@ -13,7 +22,11 @@ export function renderizarSecaoAvaliacao(container, letra) {
   const secaoInfo = SECOES_AVALIACAO[letra] || SECOES_AVALIACAO.A;
   const { anoSelecionado } = obterEstado();
 
+  const chaveRascunho = `secao:${anoSelecionado}:${secaoInfo.letra}`;
+  const chaveRelatorioCache = `relatorio:${anoSelecionado}`;
   let dados = { p1: "", p2: "", p3_resultado: null, p4: "", p5: "" };
+  let servidorAtualizadoEm = null;
+  let conflitoDetectado = null;
   let finalizado = false;
   let carregando = true;
   let erro = "";
@@ -37,26 +50,55 @@ export function renderizarSecaoAvaliacao(container, letra) {
       timerAutosave = null;
     }
 
+    const payload = {
+      p1: dados.p1?.trim() ? dados.p1 : null,
+      p2: dados.p2?.trim() ? dados.p2 : null,
+      p3_resultado: dados.p3_resultado || null,
+      p4: dados.p4?.trim() ? dados.p4 : null,
+      p5: dados.p5?.trim() ? dados.p5 : null,
+    };
+
+    await salvarRascunhoLocal(chaveRascunho, dados, servidorAtualizadoEm);
     atualizarIndicador("Salvando...");
-    try {
-      await salvarAvaliacao(anoSelecionado, secaoInfo.letra, {
-        p1: dados.p1?.trim() ? dados.p1 : null,
-        p2: dados.p2?.trim() ? dados.p2 : null,
-        p3_resultado: dados.p3_resultado || null,
-        p4: dados.p4?.trim() ? dados.p4 : null,
-        p5: dados.p5?.trim() ? dados.p5 : null,
+
+    if (!navigator.onLine) {
+      await enfileirarOperacao({
+        chave: chaveRascunho,
+        tipo: "avaliacao_salvar",
+        payload: { ano: anoSelecionado, secao: secaoInfo.letra, dados: payload },
       });
+      atualizarIndicador("Salvo localmente (aguardando conexão)");
+      if (!silencioso) mostrarToast(`Seção ${secaoInfo.letra} salva offline.`);
+      return;
+    }
+
+    try {
+      const resp = await salvarAvaliacao(anoSelecionado, secaoInfo.letra, payload);
+      servidorAtualizadoEm = resp.atualizado_em || servidorAtualizadoEm;
+      await removerRascunhoLocal(chaveRascunho);
+      conflitoDetectado = null;
       atualizarIndicador("Salvo");
       if (!silencioso) mostrarToast(`Seção ${secaoInfo.letra} salva.`);
     } catch (e) {
-      atualizarIndicador("Erro ao salvar");
-      mostrarToast(e.message || "Não foi possível salvar.");
+      if (e.status === 0) {
+        await enfileirarOperacao({
+          chave: chaveRascunho,
+          tipo: "avaliacao_salvar",
+          payload: { ano: anoSelecionado, secao: secaoInfo.letra, dados: payload },
+        });
+        atualizarIndicador("Salvo localmente (aguardando conexão)");
+        sincronizarFila({ silencioso: true });
+      } else {
+        atualizarIndicador("Erro ao salvar");
+        mostrarToast(e.message || "Não foi possível salvar.");
+      }
     }
   }
 
   function agendarAutosave() {
     if (finalizado) return;
-    atualizarIndicador("Alterações pendentes...");
+    salvarRascunhoLocal(chaveRascunho, dados, servidorAtualizadoEm);
+    atualizarIndicador("Salvo localmente...");
     if (timerAutosave) window.clearTimeout(timerAutosave);
     timerAutosave = window.setTimeout(() => persistir(true), 1200);
   }
@@ -64,24 +106,51 @@ export function renderizarSecaoAvaliacao(container, letra) {
   async function carregar() {
     carregando = true;
     erro = "";
+    conflitoDetectado = null;
     desenhar();
-    try {
-      const rel = await obterRelatorio(anoSelecionado);
-      finalizado = rel.status === "finalizado";
-      const av = rel.avaliacoes?.[secaoInfo.letra] || {};
-      dados = {
-        p1: av.p1 || "",
-        p2: av.p2 || "",
-        p3_resultado: av.p3_resultado || null,
-        p4: av.p4 || "",
-        p5: av.p5 || "",
-      };
-    } catch (e) {
-      erro = e.message || "Não foi possível carregar a seção.";
-    } finally {
-      carregando = false;
-      desenhar();
+
+    let rel = null;
+    if (navigator.onLine) {
+      try {
+        rel = await obterRelatorio(anoSelecionado);
+        await salvarCache(chaveRelatorioCache, rel);
+      } catch (e) {
+        rel = await lerCache(chaveRelatorioCache);
+        if (!rel) erro = e.message || "Não foi possível carregar a seção.";
+      }
+    } else {
+      rel = await lerCache(chaveRelatorioCache);
     }
+
+    const rascunhoLocal = await lerRascunhoLocal(chaveRascunho);
+    finalizado = rel?.status === "finalizado";
+    const av = rel?.avaliacoes?.[secaoInfo.letra] || {};
+    servidorAtualizadoEm = av.atualizado_em || null;
+
+    const dadosServidor = {
+      p1: av.p1 || "",
+      p2: av.p2 || "",
+      p3_resultado: av.p3_resultado || null,
+      p4: av.p4 || "",
+      p5: av.p5 || "",
+    };
+
+    if (rascunhoLocal && rascunhoLocal.dados) {
+      const mudouNoServidor =
+        servidorAtualizadoEm &&
+        rascunhoLocal.servidor_atualizado_em &&
+        servidorAtualizadoEm !== rascunhoLocal.servidor_atualizado_em;
+
+      if (mudouNoServidor) {
+        conflitoDetectado = { local: rascunhoLocal.dados, servidor: dadosServidor };
+      }
+      dados = { ...rascunhoLocal.dados };
+    } else {
+      dados = dadosServidor;
+    }
+
+    carregando = false;
+    desenhar();
   }
 
   function criarCampoLongo(chave, enunciado) {
@@ -175,6 +244,40 @@ export function renderizarSecaoAvaliacao(container, letra) {
     if (erro) {
       container.appendChild(
         criarElemento("div", { className: "alerta alerta-erro", role: "alert", textContent: erro })
+      );
+    }
+
+    if (conflitoDetectado) {
+      container.appendChild(
+        criarElemento("div", { className: "alerta alerta-info", role: "alert" }, [
+          criarElemento("p", {
+            textContent:
+              "Este texto foi alterado em outro aparelho enquanto você tinha um rascunho local.",
+          }),
+          criarElemento("div", { className: "acoes-linha", style: "margin-top: 8px;" }, [
+            criarElemento("button", {
+              type: "button",
+              className: "btn btn-primario",
+              textContent: "Manter versão deste aparelho",
+              onClick: () => {
+                conflitoDetectado = null;
+                persistir(false);
+                desenhar();
+              },
+            }),
+            criarElemento("button", {
+              type: "button",
+              className: "btn btn-secundario",
+              textContent: "Carregar versão do servidor",
+              onClick: async () => {
+                dados = { ...conflitoDetectado.servidor };
+                conflitoDetectado = null;
+                await removerRascunhoLocal(chaveRascunho);
+                desenhar();
+              },
+            }),
+          ]),
+        ])
       );
     }
 

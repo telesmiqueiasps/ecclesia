@@ -1,4 +1,11 @@
-import { excluirLancamento, listarCategorias, salvarLancamento } from "../api.js";
+import { listarCategorias } from "../api.js";
+import {
+  enfileirarExclusaoLancamento,
+  enfileirarOperacao,
+  lerCache,
+  salvarCache,
+  sincronizarFila,
+} from "../offline.js";
 import { atualizarEstado, dataPadraoParaAno, gerarUuid, obterEstado } from "../store.js";
 import { criarElemento, criarIcone, mostrarToast } from "./ui.js";
 
@@ -13,9 +20,26 @@ export async function garantirCategoriasCarregadas() {
   if (categorias && categorias.length > 0) {
     return categorias;
   }
-  const lista = await listarCategorias();
-  atualizarEstado({ categorias: lista });
-  return lista;
+  const emCache = await lerCache("categorias");
+  if (navigator.onLine) {
+    try {
+      const lista = await listarCategorias();
+      atualizarEstado({ categorias: lista });
+      await salvarCache("categorias", lista);
+      return lista;
+    } catch (erro) {
+      if (emCache && emCache.length > 0) {
+        atualizarEstado({ categorias: emCache });
+        return emCache;
+      }
+      throw erro;
+    }
+  }
+  if (emCache && emCache.length > 0) {
+    atualizarEstado({ categorias: emCache });
+    return emCache;
+  }
+  throw new Error("Sem conexão e sem categorias em cache local.");
 }
 
 export async function abrirModalRegistroRapido(opcoes = {}) {
@@ -217,26 +241,48 @@ export async function abrirModalRegistroRapido(opcoes = {}) {
     btnSalvar.textContent = "Salvando...";
 
     try {
-      const salvo = await salvarLancamento(idAlvo, {
+      const catObj = categorias.find((c) => c.codigo === selectCategoria.value);
+      const dadosPayload = {
         categoria_codigo: selectCategoria.value,
         data: inputData.value,
         quantidade,
         observacao: inputObs.value.trim() || null,
+      };
+
+      // Vai primeiro para a fila no IndexedDB (garante zero perda offline) e depois sincroniza
+      await enfileirarOperacao({
+        chave: `lancamento:${idAlvo}`,
+        tipo: "lancamento_salvar",
+        payload: {
+          id: idAlvo,
+          dados: dadosPayload,
+          grupo: catObj?.grupo || "",
+          categoria_rotulo: catObj?.rotulo || selectCategoria.value,
+          quantidadeAnterior: editando ? lancamentoEdicao.quantidade : 0,
+        },
       });
 
-      fechar();
-      if (aoSalvar) await aoSalvar(salvo);
+      const resSync = await sincronizarFila({ silencioso: true });
+      const ficouOffline = resSync.pendentes > 0;
 
+      fechar();
+      if (aoSalvar) await aoSalvar();
+
+      const rotuloCat = catObj?.rotulo || selectCategoria.value;
       if (editando) {
-        mostrarToast("Lançamento atualizado.");
+        mostrarToast(ficouOffline ? "Alteração salva offline." : "Lançamento atualizado.");
       } else {
-        mostrarToast(`Registrado: ${salvo.quantidade} × ${salvo.categoria_rotulo}`, {
+        const msg = ficouOffline
+          ? `Salvo offline: ${quantidade} × ${rotuloCat}`
+          : `Registrado: ${quantidade} × ${rotuloCat}`;
+        mostrarToast(msg, {
           duracaoMs: 5000,
           acaoRotulo: "Desfazer",
           aoAcionar: async () => {
             try {
-              await excluirLancamento(salvo.id);
-              if (aoSalvar) await aoSalvar(null);
+              await enfileirarExclusaoLancamento(idAlvo);
+              await sincronizarFila({ silencioso: true });
+              if (aoSalvar) await aoSalvar();
               mostrarToast("Lançamento desfeito.");
             } catch (erroDesfazer) {
               mostrarToast(erroDesfazer.message || "Não foi possível desfazer.");
