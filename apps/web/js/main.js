@@ -2,8 +2,13 @@ import { inicializarAutenticacao, sair } from "./auth.js";
 import { abrirModalRegistroRapido } from "./components/registro-rapido.js";
 import { criarElemento, criarIcone, mostrarToast } from "./components/ui.js";
 import { renderizarInicio } from "./pages/inicio.js";
+import { renderizarIdentificacao } from "./pages/identificacao.js";
 import { renderizarLogin } from "./pages/login.js";
+import { renderizarMinisterio } from "./pages/ministerio.js";
+import { renderizarOutras } from "./pages/outras.js";
 import { renderizarQuantitativos } from "./pages/quantitativos.js";
+import { renderizarRelatorioHub } from "./pages/relatorio.js";
+import { renderizarSecaoAvaliacao } from "./pages/secao.js";
 import { iniciarRoteador, navegarPara, obterRotaAtual } from "./router.js";
 import { assinarEstado, atualizarEstado, obterAnosDisponiveis, obterEstado } from "./store.js";
 
@@ -17,6 +22,7 @@ const ITENS_SIDEBAR = [
 ];
 
 const ROTAS_ATIVIDADES = new Set(["/atividades", "/atos", "/doutrinacao", "/visitas"]);
+const ROTAS_RELATORIO = new Set(["/relatorio", "/ministerio", "/outras", "/secao/A", "/secao/B", "/secao/C", "/secao/D"]);
 
 function grupoDaRota(rota) {
   if (rota === "/atos" || rota === "/atividades") return "atos";
@@ -192,7 +198,7 @@ function renderizarShellAutenticado(raiz, rota) {
         {
           href: "#/relatorio",
           className: "barra-inferior-item",
-          "aria-current": rota === "/relatorio" ? "page" : undefined,
+          "aria-current": ROTAS_RELATORIO.has(rota) ? "page" : undefined,
         },
         [criarIcone("file"), criarElemento("span", { textContent: "Relatório" })]
       ),
@@ -229,9 +235,16 @@ function renderizarConteudo(container, rota) {
   } else if (rota === "/visitas") {
     renderizarQuantitativos(container, "visitas");
   } else if (rota === "/relatorio") {
-    renderizarEmConstrucao(container, "Relatório");
+    renderizarRelatorioHub(container);
   } else if (rota === "/identificacao") {
-    renderizarEmConstrucao(container, "Identificação e Campo");
+    renderizarIdentificacao(container);
+  } else if (rota === "/ministerio") {
+    renderizarMinisterio(container);
+  } else if (rota === "/outras") {
+    renderizarOutras(container);
+  } else if (rota.startsWith("/secao/")) {
+    const letra = rota.replace("/secao/", "").toUpperCase();
+    renderizarSecaoAvaliacao(container, letra);
   } else {
     renderizarInicio(container);
   }

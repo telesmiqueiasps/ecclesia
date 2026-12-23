@@ -1,0 +1,259 @@
+/* Barra de progresso do relatório */
+.progresso-barra {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--verde-100);
+  overflow: hidden;
+}
+
+.progresso-preenchimento {
+  height: 100%;
+  background: var(--verde-400);
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+/* Cartão de seção (A-D e demais blocos do relatório) */
+.cartao-secao {
+  background: var(--superficie);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+  border: 1px solid rgba(0, 51, 31, 0.08);
+  padding: var(--esp-5);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--esp-3);
+  text-decoration: none;
+  color: var(--texto);
+  transition: border-color 0.15s ease, transform 0.12s ease;
+}
+
+.cartao-secao:hover {
+  border-color: var(--verde-700);
+}
+
+.cartao-secao-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3);
+}
+
+.badge-letra {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--verde-100);
+  color: var(--verde-900);
+  font-family: var(--fonte-titulo);
+  font-size: 1.2rem;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.badge-progresso {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--verde-900);
+  background: var(--verde-100);
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+/* Formulários de relatório */
+.grade-form {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--esp-4);
+}
+
+@media (min-width: 768px) {
+  .grade-form-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .grade-form-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.faixa-secao {
+  background: var(--verde-100);
+  color: var(--verde-900);
+  padding: var(--esp-3) var(--esp-4);
+  border-radius: var(--raio);
+  font-family: var(--fonte-titulo);
+  font-weight: 600;
+  font-size: 1.08rem;
+}
+
+/* Botões segmentados (Escala P3 e Sim/Não) */
+.segmentado {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--esp-2);
+}
+
+.segmentado-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.segmentado-btn {
+  min-height: 48px;
+  padding: var(--esp-2) var(--esp-3);
+  border-radius: var(--raio);
+  border: 1px solid var(--cinza-300);
+  background: var(--superficie);
+  color: var(--texto);
+  font-weight: 500;
+  cursor: pointer;
+  text-align: center;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.segmentado-btn:hover {
+  border-color: var(--verde-700);
+}
+
+.segmentado-btn[aria-pressed="true"] {
+  background: var(--verde-700);
+  border-color: var(--verde-700);
+  color: var(--superficie);
+}
+
+.linha-sim-nao {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  padding: var(--esp-3) 0;
+  border-bottom: 1px solid rgba(0, 51, 31, 0.08);
+}
+
+.linha-sim-nao:last-child {
+  border-bottom: 0;
+}
+
+@media (min-width: 768px) {
+  .linha-sim-nao {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--esp-4);
+  }
+
+  .linha-sim-nao .segmentado {
+    width: 200px;
+    flex-shrink: 0;
+  }
+}
+
+/* Lista dinâmica (filhos, igrejas, congregações) */
+.lista-dinamica {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+}
+
+.lista-dinamica-linha {
+  display: flex;
+  gap: var(--esp-2);
+  align-items: center;
+}
+
+.lista-dinamica-linha input {
+  flex: 1;
+}
+
+/* Textarea longo com auto-crescimento */
+.campo-longo {
+  min-height: 112px;
+  resize: vertical;
+  line-height: 1.55;
+}
+
+.barra-status-salvo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3);
+}
+
+.indicador-salvo {
+  font-size: 0.9rem;
+  color: var(--texto-suave);
+  font-weight: 500;
+}
+
+/* Layout de Seção com painel lateral de Anotações (desktop) */
+.layout-secao-anotacoes {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--esp-6);
+  align-items: start;
+}
+
+.painel-anotacoes-desktop {
+  display: none;
+}
+
+.btn-abrir-anotacoes-mobile {
+  display: inline-flex;
+}
+
+@media (min-width: 1024px) {
+  .layout-secao-anotacoes {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+
+  .painel-anotacoes-desktop {
+    display: flex;
+    flex-direction: column;
+    gap: var(--esp-4);
+    position: sticky;
+    top: calc(var(--altura-topo) + var(--esp-4));
+  }
+
+  .btn-abrir-anotacoes-mobile {
+    display: none;
+  }
+}
+
+.lista-anotacoes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-3);
+}
+
+.item-anotacao {
+  background: var(--fundo);
+  border: 1px solid rgba(0, 51, 31, 0.08);
+  border-radius: var(--raio);
+  padding: var(--esp-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+}
+
+.item-anotacao-texto {
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 0.9375rem;
+}
+
+.item-anotacao-rodape {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-2);
+  font-size: 0.82rem;
+  color: var(--texto-suave);
+}

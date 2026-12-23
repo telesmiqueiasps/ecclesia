@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import get_settings
 from app.core.errors import registrar_tratadores_erro
-from app.routers import categorias, health, lancamentos, me, relatorios
+from app.routers import anotacoes, categorias, health, lancamentos, me, relatorios
 
 
 def criar_app() -> FastAPI:
@@ -33,6 +33,7 @@ def criar_app() -> FastAPI:
     app.include_router(categorias.router, prefix="/api/v1")
     app.include_router(lancamentos.router, prefix="/api/v1")
     app.include_router(relatorios.router, prefix="/api/v1")
+    app.include_router(anotacoes.router, prefix="/api/v1")
 
     return app
 

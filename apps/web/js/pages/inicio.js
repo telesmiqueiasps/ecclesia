@@ -2,10 +2,12 @@ import {
   atualizarPerfilPastor,
   listarLancamentos,
   obterPerfilPastor,
+  obterRelatorio,
   obterTotaisAno,
 } from "../api.js";
 import { abrirModalRegistroRapido } from "../components/registro-rapido.js";
 import { criarElemento, criarIcone, mostrarToast } from "../components/ui.js";
+import { calcularProgressoRelatorio } from "../dados-relatorio.js";
 import { atualizarEstado, formatarDataBr, obterEstado } from "../store.js";
 
 export function renderizarInicio(container) {
@@ -13,6 +15,7 @@ export function renderizarInicio(container) {
   let salvandoPerfil = false;
   let totais = null;
   let recentes = [];
+  let relatorio = null;
   let carregando = true;
 
   async function carregarTudo() {
@@ -25,6 +28,7 @@ export function renderizarInicio(container) {
       const promessas = [
         obterTotaisAno(anoSelecionado),
         listarLancamentos({ ano: anoSelecionado, limite: 6 }),
+        obterRelatorio(anoSelecionado),
       ];
       if (!pastor) {
         promessas.push(obterPerfilPastor());
@@ -33,8 +37,9 @@ export function renderizarInicio(container) {
       const resultados = await Promise.all(promessas);
       totais = resultados[0];
       recentes = resultados[1];
-      if (!pastor && resultados[2]) {
-        atualizarEstado({ pastor: resultados[2] });
+      relatorio = resultados[2];
+      if (!pastor && resultados[3]) {
+        atualizarEstado({ pastor: resultados[3] });
       }
     } catch (erro) {
       erroCarregamento = erro.message;
@@ -116,6 +121,30 @@ export function renderizarInicio(container) {
     ]);
 
     container.appendChild(gradeTotais);
+
+    // Progresso do relatório do ano
+    const progresso = calcularProgressoRelatorio(relatorio);
+    container.appendChild(
+      criarElemento("section", { className: "cartao" }, [
+        criarElemento("div", { className: "cartao-cabecalho" }, [
+          criarElemento("h2", { textContent: `Progresso do relatório (${anoSelecionado})` }),
+          criarElemento("span", {
+            className: "badge-progresso",
+            textContent: `${progresso.preenchidos} de ${progresso.total} (${progresso.percentual}%)`,
+          }),
+        ]),
+        criarElemento("div", { className: "progresso-barra" }, [
+          criarElemento("div", {
+            className: "progresso-preenchimento",
+            style: `width: ${progresso.percentual}%`,
+          }),
+        ]),
+        criarElemento("div", { className: "acoes-linha" }, [
+          criarElemento("a", { href: "#/relatorio", className: "btn btn-secundario", textContent: "Continuar relatório" }),
+          criarElemento("a", { href: "#/identificacao", className: "btn btn-texto", textContent: "Identificação e Campo" }),
+        ]),
+      ])
+    );
 
     // Últimos lançamentos
     const blocoRecentes = criarElemento("section", { className: "cartao" }, [

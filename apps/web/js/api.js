@@ -107,3 +107,46 @@ export function excluirLancamento(id) {
     metodo: "DELETE",
   });
 }
+
+export function obterRelatorio(ano) {
+  return requisicaoApi(`/api/v1/relatorios/${encodeURIComponent(ano)}`);
+}
+
+export function atualizarRelatorio(ano, dados) {
+  return requisicaoApi(`/api/v1/relatorios/${encodeURIComponent(ano)}`, {
+    metodo: "PATCH",
+    corpo: dados,
+  });
+}
+
+export function salvarAvaliacao(ano, secao, dados) {
+  return requisicaoApi(`/api/v1/relatorios/${encodeURIComponent(ano)}/avaliacoes/${encodeURIComponent(secao)}`, {
+    metodo: "PUT",
+    corpo: dados,
+  });
+}
+
+export function listarAnotacoes(filtros = {}) {
+  const params = new URLSearchParams();
+  if (filtros.ano) params.set("ano", String(filtros.ano));
+  if (filtros.secao) params.set("secao", filtros.secao);
+  const qs = params.toString();
+  return requisicaoApi(`/api/v1/anotacoes${qs ? `?${qs}` : ""}`);
+}
+
+export function criarAnotacao(dados) {
+  return requisicaoApi("/api/v1/anotacoes", { metodo: "POST", corpo: dados });
+}
+
+export function atualizarAnotacao(id, dados) {
+  return requisicaoApi(`/api/v1/anotacoes/${encodeURIComponent(id)}`, {
+    metodo: "PATCH",
+    corpo: dados,
+  });
+}
+
+export function excluirAnotacao(id) {
+  return requisicaoApi(`/api/v1/anotacoes/${encodeURIComponent(id)}`, {
+    metodo: "DELETE",
+  });
+}

@@ -1,0 +1,220 @@
+import { obterRelatorio, salvarAvaliacao } from "../api.js";
+import { criarControladorAnotacoes } from "../components/anotacoes-painel.js";
+import { criarElemento, mostrarToast } from "../components/ui.js";
+import { ENUNCIADO_P3, OPCOES_ESCALA_RESULTADO, SECOES_AVALIACAO } from "../dados-relatorio.js";
+import { obterEstado } from "../store.js";
+
+function ajustarAltura(textarea) {
+  textarea.style.height = "auto";
+  textarea.style.height = `${Math.max(112, textarea.scrollHeight)}px`;
+}
+
+export function renderizarSecaoAvaliacao(container, letra) {
+  const secaoInfo = SECOES_AVALIACAO[letra] || SECOES_AVALIACAO.A;
+  const { anoSelecionado } = obterEstado();
+
+  let dados = { p1: "", p2: "", p3_resultado: null, p4: "", p5: "" };
+  let finalizado = false;
+  let carregando = true;
+  let erro = "";
+  let timerAutosave = null;
+
+  const controladorAnotacoes = criarControladorAnotacoes({
+    ano: anoSelecionado,
+    secao: secaoInfo.letra,
+    titulo: `Anotações — Seção ${secaoInfo.letra}`,
+  });
+
+  function atualizarIndicador(texto) {
+    const el = container.querySelector("[data-indicador-salvo]");
+    if (el) el.textContent = texto;
+  }
+
+  async function persistir(silencioso = false) {
+    if (finalizado) return;
+    if (timerAutosave) {
+      window.clearTimeout(timerAutosave);
+      timerAutosave = null;
+    }
+
+    atualizarIndicador("Salvando...");
+    try {
+      await salvarAvaliacao(anoSelecionado, secaoInfo.letra, {
+        p1: dados.p1?.trim() ? dados.p1 : null,
+        p2: dados.p2?.trim() ? dados.p2 : null,
+        p3_resultado: dados.p3_resultado || null,
+        p4: dados.p4?.trim() ? dados.p4 : null,
+        p5: dados.p5?.trim() ? dados.p5 : null,
+      });
+      atualizarIndicador("Salvo");
+      if (!silencioso) mostrarToast(`Seção ${secaoInfo.letra} salva.`);
+    } catch (e) {
+      atualizarIndicador("Erro ao salvar");
+      mostrarToast(e.message || "Não foi possível salvar.");
+    }
+  }
+
+  function agendarAutosave() {
+    if (finalizado) return;
+    atualizarIndicador("Alterações pendentes...");
+    if (timerAutosave) window.clearTimeout(timerAutosave);
+    timerAutosave = window.setTimeout(() => persistir(true), 1200);
+  }
+
+  async function carregar() {
+    carregando = true;
+    erro = "";
+    desenhar();
+    try {
+      const rel = await obterRelatorio(anoSelecionado);
+      finalizado = rel.status === "finalizado";
+      const av = rel.avaliacoes?.[secaoInfo.letra] || {};
+      dados = {
+        p1: av.p1 || "",
+        p2: av.p2 || "",
+        p3_resultado: av.p3_resultado || null,
+        p4: av.p4 || "",
+        p5: av.p5 || "",
+      };
+    } catch (e) {
+      erro = e.message || "Não foi possível carregar a seção.";
+    } finally {
+      carregando = false;
+      desenhar();
+    }
+  }
+
+  function criarCampoLongo(chave, enunciado) {
+    const id = `secao-${secaoInfo.letra}-${chave}`;
+    const ta = criarElemento("textarea", {
+      id,
+      className: "campo-longo",
+      disabled: finalizado,
+    });
+    ta.value = dados[chave] || "";
+    ta.addEventListener("input", () => {
+      dados[chave] = ta.value;
+      ajustarAltura(ta);
+      agendarAutosave();
+    });
+
+    window.requestAnimationFrame(() => ajustarAltura(ta));
+
+    return criarElemento("div", { className: "campo" }, [
+      criarElemento("label", { for: id, textContent: enunciado }),
+      ta,
+    ]);
+  }
+
+  function criarEscalaP3() {
+    const grupo = criarElemento("div", {
+      className: "segmentado",
+      role: "group",
+      "aria-label": ENUNCIADO_P3,
+    });
+
+    function desenharOpcoes() {
+      grupo.replaceChildren(
+        ...OPCOES_ESCALA_RESULTADO.map((op) =>
+          criarElemento("button", {
+            type: "button",
+            className: "segmentado-btn",
+            disabled: finalizado,
+            "aria-pressed": dados.p3_resultado === op.valor ? "true" : "false",
+            textContent: op.rotulo,
+            onClick: () => {
+              dados.p3_resultado = op.valor;
+              desenharOpcoes();
+              persistir(true);
+            },
+          })
+        )
+      );
+    }
+
+    desenharOpcoes();
+    return criarElemento("div", { className: "campo" }, [
+      criarElemento("label", { textContent: `3. ${ENUNCIADO_P3}` }),
+      grupo,
+    ]);
+  }
+
+  function desenhar() {
+    container.replaceChildren();
+
+    const abas = criarElemento(
+      "nav",
+      { className: "abas-grupos", "aria-label": "Seções do relatório" },
+      [
+        criarElemento("a", { href: "#/relatorio", className: "aba-grupo", textContent: "Resumo" }),
+        ...Object.values(SECOES_AVALIACAO).map((s) =>
+          criarElemento("a", {
+            href: `#/secao/${s.letra}`,
+            className: "aba-grupo",
+            "aria-current": s.letra === secaoInfo.letra ? "page" : undefined,
+            textContent: `${s.letra}. ${s.titulo}`,
+          })
+        ),
+      ]
+    );
+
+    const cabecalho = criarElemento("section", { className: "cartao cartao-faixa" }, [
+      criarElemento("div", { className: "cartao-cabecalho" }, [
+        criarElemento("div", {}, [
+          criarElemento("h1", { textContent: `${secaoInfo.letra}. ${secaoInfo.titulo}` }),
+          criarElemento("p", { className: "epigrafe", textContent: `“${secaoInfo.epigrafe}”` }),
+        ]),
+        controladorAnotacoes.criarBotaoMobile(),
+      ]),
+      criarElemento("p", { className: "alerta alerta-info", textContent: secaoInfo.tutorial }),
+    ]);
+
+    container.append(abas, cabecalho);
+
+    if (erro) {
+      container.appendChild(
+        criarElemento("div", { className: "alerta alerta-erro", role: "alert", textContent: erro })
+      );
+    }
+
+    if (carregando) {
+      container.appendChild(criarElemento("div", { className: "esqueleto" }));
+      return;
+    }
+
+    const form = criarElemento("form", { className: "cartao" }, [
+      criarCampoLongo("p1", secaoInfo.perguntas.p1),
+      criarCampoLongo("p2", secaoInfo.perguntas.p2),
+      criarEscalaP3(),
+      criarCampoLongo("p4", secaoInfo.perguntas.p4),
+      criarCampoLongo("p5", secaoInfo.perguntas.p5),
+      criarElemento("div", { className: "barra-status-salvo" }, [
+        criarElemento("span", {
+          className: "indicador-salvo",
+          "data-indicador-salvo": "true",
+          textContent: finalizado ? "Relatório finalizado (somente leitura)" : "Salvo",
+        }),
+        criarElemento("button", {
+          type: "submit",
+          className: "btn btn-primario",
+          disabled: finalizado,
+          textContent: "Salvar seção",
+        }),
+      ]),
+    ]);
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      persistir(false);
+    });
+
+    const layout = criarElemento("div", { className: "layout-secao-anotacoes" }, [
+      form,
+      controladorAnotacoes.montarPainelDesktop(),
+    ]);
+
+    container.appendChild(layout);
+  }
+
+  carregar();
+}
