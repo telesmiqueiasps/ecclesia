@@ -101,7 +101,7 @@ def renderizar_html_relatorio(snapshot: dict, eh_rascunho: bool) -> str:
         congregacoes_fmt="; ".join(campo.get("congregacoes") or []),
         outros_descricoes_fmt="; ".join(snapshot.get("outros_descricoes") or []),
         banner_uri=_resolver_asset_uri("banner.png"),
-        logo_uri=_resolver_asset_uri("logo.png"),
+        logo_uri=_resolver_asset_uri("logo_ipb.png") or _resolver_asset_uri("logo.png"),
     )
 
 

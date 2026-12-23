@@ -64,6 +64,15 @@ const CAMINHOS_ICONES = {
   heart: [
     ["path", { d: "M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" }],
   ],
+  arrowRight: [
+    ["line", { x1: "5", y1: "12", x2: "19", y2: "12" }],
+    ["polyline", { points: "12 5 19 12 12 19" }],
+  ],
+  info: [
+    ["circle", { cx: "12", cy: "12", r: "10" }],
+    ["line", { x1: "12", y1: "16", x2: "12", y2: "12" }],
+    ["line", { x1: "12", y1: "8", x2: "12.01", y2: "8" }],
+  ],
 };
 
 export function criarElemento(tag, atributos = {}, filhos = []) {
@@ -99,7 +108,7 @@ export function criarIcone(nome, classe = "icone") {
   svg.setAttribute("viewBox", "0 0 24 24");
   svg.setAttribute("fill", "none");
   svg.setAttribute("stroke", "currentColor");
-  svg.setAttribute("stroke-width", "1.75");
+  svg.setAttribute("stroke-width", "1.5");
   svg.setAttribute("stroke-linecap", "round");
   svg.setAttribute("stroke-linejoin", "round");
   svg.setAttribute("aria-hidden", "true");

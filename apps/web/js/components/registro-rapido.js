@@ -253,6 +253,7 @@ export async function abrirModalRegistroRapido(opcoes = {}) {
   });
 
   const painel = criarElemento("div", { className: "modal-painel" }, [
+    criarElemento("div", { className: "sheet-alca", "aria-hidden": "true" }),
     criarElemento("div", { className: "modal-cabecalho" }, [
       criarElemento("h2", {
         id: "titulo-modal-registro",

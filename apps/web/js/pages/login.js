@@ -4,7 +4,7 @@ import {
   entrarComEmailSenha,
   solicitarRecuperacaoSenha,
 } from "../auth.js";
-import { criarElemento } from "../components/ui.js";
+import { criarElemento, criarIcone } from "../components/ui.js";
 import { navegarPara } from "../router.js";
 import { obterEstado } from "../store.js";
 
@@ -34,6 +34,7 @@ export function renderizarLogin(container) {
           : "Acesso exclusivo para ministros convidados. Entre com seu e-mail e senha.";
 
     const cabecalho = criarElemento("div", { className: "login-cabecalho" }, [
+      criarElemento("div", { className: "login-emblema", "aria-hidden": "true" }, [criarIcone("book")]),
       criarElemento("h1", { textContent: tituloTexto }),
       criarElemento("p", { className: "login-subtitulo", textContent: subtituloTexto }),
     ]);

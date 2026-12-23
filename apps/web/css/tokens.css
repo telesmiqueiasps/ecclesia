@@ -1,19 +1,38 @@
 :root {
-  --verde-900: #00331F;   /* topo, barra lateral */
-  --verde-700: #004D2F;   /* botão principal, títulos */
-  --verde-400: #92D050;   /* faixas e progresso; nunca como texto sobre branco */
-  --verde-100: #E3F0DC;   /* cabeçalho de seção */
-  --cinza-300: #C2C2C2;
-  --fundo: #F7F8F5;
-  --superficie: #FFFFFF;
-  --texto: #1C241F;
-  --texto-suave: #5B665F;
-  --erro: #B3261E;
-  --raio: 12px;
-  --sombra: 0 1px 3px rgb(0 0 0 / .08);
+  /* Superfícies (Neutros Quentes) */
+  --bg-canvas: #F9F8F6;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F2F0EC;
+  --bg-muted: #E7E5E0;
 
-  --fonte-titulo: "Source Serif 4", Georgia, "Times New Roman", serif;
+  /* Bordas */
+  --border-subtle: #E6E4DF;
+  --border-default: #D6D3CD;
+  --border-focus: #164232;
+
+  /* Tipografia */
+  --text-primary: #18181B;
+  --text-secondary: #52525B;
+  --text-muted: #71717A;
+  --text-on-brand: #FFFFFF;
+
+  /* Marca (Verde Institucional Sóbrio) */
+  --brand-primary: #164232;
+  --brand-hover: #103225;
+  --brand-soft: #EBF2EE;
+  --brand-text: #164232;
+
+  /* Semânticas (Discretas) */
+  --status-success: #1F6F4A;
+  --status-warning: #A16207;
+  --status-danger: #B91C1C;
+  --status-danger-soft: #FEF2F2;
+
+  /* Fontes */
+  --fonte-titulo: "Newsreader", "Source Serif 4", Georgia, "Times New Roman", serif;
   --fonte-ui: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  /* Escala de espaçamento (múltiplos de 4px) */
   --esp-1: 4px;
   --esp-2: 8px;
   --esp-3: 12px;
@@ -21,11 +40,17 @@
   --esp-5: 20px;
   --esp-6: 24px;
   --esp-8: 32px;
-  --esp-10: 40px;
   --esp-12: 48px;
-  --altura-topo: 64px;
-  --altura-barra-inferior: 68px;
-  --largura-sidebar-aberta: 248px;
-  --largura-sidebar-recolhida: 76px;
-  --largura-conteudo-max: 1200px;
+
+  /* Raios e elevação */
+  --raio-card: 12px;
+  --raio-controle: 8px;
+  --raio-badge: 6px;
+  --sombra-overlay: 0 8px 24px -4px rgba(24, 24, 27, 0.08);
+
+  /* Dimensões de layout */
+  --altura-topo: 56px;
+  --altura-barra-inferior: 64px;
+  --largura-sidebar: 240px;
+  --largura-conteudo-max: 1040px;
 }

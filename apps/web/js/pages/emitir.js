@@ -123,19 +123,28 @@ export function renderizarEmitir(container) {
     const statusLabel = finalizado ? "Finalizado" : "Rascunho";
 
     container.appendChild(
-      criarElemento("section", { className: "cartao cartao-faixa" }, [
-        criarElemento("div", { className: "cartao-cabecalho" }, [
-          criarElemento("div", {}, [
-            criarElemento("h1", { textContent: `Emitir Relatório ${anoSelecionado}` }),
-            criarElemento("p", {
-              className: "texto-suave",
-              textContent: finalizado
-                ? "O relatório está finalizado. O PDF oficial é gerado a partir do último snapshot salvo."
-                : "Enquanto estiver em rascunho, o PDF inclui a marca d'água “RASCUNHO”.",
+      criarElemento("header", { className: "pagina-cabecalho" }, [
+        criarElemento("div", { className: "pagina-cabecalho-topo" }, [
+          criarElemento("h1", { textContent: `Emitir Relatório ${anoSelecionado}` }),
+          criarElemento("span", { className: "status-dot-label" }, [
+            criarElemento("span", {
+              className: finalizado ? "status-dot concluido" : "status-dot ativo",
+              "aria-hidden": "true",
             }),
+            statusLabel,
           ]),
-          criarElemento("span", { className: "badge-progresso", textContent: statusLabel }),
         ]),
+        criarElemento("p", {
+          className: "texto-suave",
+          textContent: finalizado
+            ? "O relatório está finalizado. O PDF oficial é gerado a partir do último snapshot salvo."
+            : "Enquanto estiver em rascunho, o PDF inclui a marca d'água “RASCUNHO”.",
+        }),
+      ])
+    );
+
+    container.appendChild(
+      criarElemento("section", { className: "cartao" }, [
         criarElemento("div", { className: "acoes-linha" }, [
           criarElemento("button", {
             type: "button",

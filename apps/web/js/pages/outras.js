@@ -91,20 +91,18 @@ export function renderizarOutras(container) {
     container.replaceChildren();
 
     container.appendChild(
-      criarElemento("section", { className: "cartao cartao-faixa" }, [
-        criarElemento("div", { className: "cartao-cabecalho" }, [
-          criarElemento("div", {}, [
-            criarElemento("h1", { textContent: "Outras Atividades, Informações e Fechamento" }),
-            criarElemento("p", {
-              className: "texto-suave",
-              textContent: `Seções IV, V e dados de assinatura do relatório de ${anoSelecionado}.`,
-            }),
-          ]),
+      criarElemento("header", { className: "pagina-cabecalho" }, [
+        criarElemento("div", { className: "pagina-cabecalho-topo" }, [
+          criarElemento("h1", { textContent: "Outras Atividades, Informações e Fechamento" }),
           criarElemento("div", { className: "acoes-linha" }, [
             controladorAnotacoes.criarBotaoMobile(),
             criarElemento("a", { href: "#/relatorio", className: "btn btn-secundario", textContent: "Voltar" }),
           ]),
         ]),
+        criarElemento("p", {
+          className: "texto-suave",
+          textContent: `Seções IV, V e dados de assinatura do relatório de ${anoSelecionado}.`,
+        }),
       ])
     );
 

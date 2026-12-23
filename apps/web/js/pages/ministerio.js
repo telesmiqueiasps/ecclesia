@@ -79,20 +79,18 @@ export function renderizarMinisterio(container) {
     container.replaceChildren();
 
     container.appendChild(
-      criarElemento("section", { className: "cartao cartao-faixa" }, [
-        criarElemento("div", { className: "cartao-cabecalho" }, [
-          criarElemento("div", {}, [
-            criarElemento("h1", { textContent: "Ministério e Concílios" }),
-            criarElemento("p", {
-              className: "texto-suave",
-              textContent: `Relatório de ${anoSelecionado} — exibido após a seção A e o quadro de Atos Pastorais.`,
-            }),
-          ]),
+      criarElemento("header", { className: "pagina-cabecalho" }, [
+        criarElemento("div", { className: "pagina-cabecalho-topo" }, [
+          criarElemento("h1", { textContent: "Ministério e Concílios" }),
           criarElemento("div", { className: "acoes-linha" }, [
             controladorAnotacoes.criarBotaoMobile(),
             criarElemento("a", { href: "#/relatorio", className: "btn btn-secundario", textContent: "Voltar" }),
           ]),
         ]),
+        criarElemento("p", {
+          className: "texto-suave",
+          textContent: `Relatório de ${anoSelecionado} — exibido após a seção A e o quadro de Atos Pastorais.`,
+        }),
       ])
     );
 

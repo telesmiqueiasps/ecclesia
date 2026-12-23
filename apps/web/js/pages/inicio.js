@@ -5,10 +5,16 @@ import {
   obterRelatorio,
   obterTotaisAno,
 } from "../api.js";
-import { abrirModalRegistroRapido } from "../components/registro-rapido.js";
 import { criarElemento, criarIcone, mostrarToast } from "../components/ui.js";
 import { calcularProgressoRelatorio } from "../dados-relatorio.js";
 import { atualizarEstado, formatarDataBr, obterEstado } from "../store.js";
+
+function saudacaoHorario() {
+  const hora = new Date().getHours();
+  if (hora < 12) return "Bom dia";
+  if (hora < 18) return "Boa tarde";
+  return "Boa noite";
+}
 
 export function renderizarInicio(container) {
   let erroCarregamento = "";
@@ -49,37 +55,38 @@ export function renderizarInicio(container) {
     }
   }
 
+  function criarKpiCard(rotulo, valor, rota) {
+    return criarElemento("a", { href: `#${rota}`, className: "kpi-card" }, [
+      criarElemento("div", { className: "kpi-card-topo" }, [
+        criarElemento("span", { className: "kpi-label", textContent: rotulo }),
+        criarIcone("arrowRight", "icone-sm kpi-seta"),
+      ]),
+      criarElemento("span", {
+        className: "kpi-numero",
+        textContent: carregando && !totais ? "—" : String(valor),
+      }),
+    ]);
+  }
+
   function desenhar() {
     container.replaceChildren();
     const { pastor, anoSelecionado } = obterEstado();
 
     const saudacao = pastor?.nome
-      ? `Bem-vindo, ${pastor.nome}`
-      : "Bem-vindo ao Relatório Pastoral";
+      ? `${saudacaoHorario()}, ${pastor.nome}`
+      : `${saudacaoHorario()}`;
 
-    const cartaoBoasVindas = criarElemento("section", { className: "cartao cartao-faixa" }, [
-      criarElemento("div", { className: "cartao-cabecalho" }, [
-        criarElemento("div", {}, [
-          criarElemento("h1", { textContent: saudacao }),
-          criarElemento("p", {
-            className: "epigrafe",
-            textContent:
-              "“Dar-vos-ei pastores segundo o meu coração, que vos apascentem com conhecimento e com inteligência.” — Jeremias 3.15",
-          }),
-        ]),
-        criarElemento(
-          "button",
-          {
-            type: "button",
-            className: "btn btn-primario",
-            onClick: () => abrirModalRegistroRapido({ aoSalvar: carregarTudo }),
-          },
-          [criarIcone("plus"), "Registro rápido"]
-        ),
-      ]),
-    ]);
-
-    container.appendChild(cartaoBoasVindas);
+    // Cabeçalho editorial sem card e sem botão duplicado
+    container.appendChild(
+      criarElemento("header", { className: "pagina-cabecalho" }, [
+        criarElemento("h1", { textContent: saudacao }),
+        criarElemento("p", {
+          className: "epigrafe",
+          textContent:
+            "“Dar-vos-ei pastores segundo o meu coração, que vos apascentem com conhecimento e com inteligência.” — Jeremias 3.15",
+        }),
+      ])
+    );
 
     if (erroCarregamento) {
       container.appendChild(
@@ -93,45 +100,38 @@ export function renderizarInicio(container) {
 
     const porGrupo = totais?.totais_por_grupo || { atos: 0, doutrinacao: 0, visitas: 0 };
 
-    const gradeTotais = criarElemento("div", { className: "grade-cards" }, [
-      criarElemento("section", { className: "cartao" }, [
-        criarElemento("h2", { textContent: "Atos Pastorais" }),
-        criarElemento("p", {
-          className: "resumo-numero",
-          textContent: carregando && !totais ? "—" : String(porGrupo.atos ?? 0),
-        }),
-        criarElemento("a", { href: "#/atos", textContent: `Abrir Atos de ${anoSelecionado}` }),
-      ]),
-      criarElemento("section", { className: "cartao" }, [
-        criarElemento("h2", { textContent: "Doutrinação" }),
-        criarElemento("p", {
-          className: "resumo-numero",
-          textContent: carregando && !totais ? "—" : String(porGrupo.doutrinacao ?? 0),
-        }),
-        criarElemento("a", { href: "#/doutrinacao", textContent: `Abrir Doutrinação de ${anoSelecionado}` }),
-      ]),
-      criarElemento("section", { className: "cartao" }, [
-        criarElemento("h2", { textContent: "Visitas" }),
-        criarElemento("p", {
-          className: "resumo-numero",
-          textContent: carregando && !totais ? "—" : String(porGrupo.visitas ?? 0),
-        }),
-        criarElemento("a", { href: "#/visitas", textContent: `Abrir Visitas de ${anoSelecionado}` }),
-      ]),
-    ]);
-
-    container.appendChild(gradeTotais);
+    // Linha de KPIs (3 colunas clicáveis)
+    container.appendChild(
+      criarElemento("div", { className: "grade-cards" }, [
+        criarKpiCard("Atos Pastorais", porGrupo.atos ?? 0, "/atos"),
+        criarKpiCard("Doutrinação", porGrupo.doutrinacao ?? 0, "/doutrinacao"),
+        criarKpiCard("Visitas", porGrupo.visitas ?? 0, "/visitas"),
+      ])
+    );
 
     // Progresso do relatório do ano
     const progresso = calcularProgressoRelatorio(relatorio);
     container.appendChild(
       criarElemento("section", { className: "cartao" }, [
         criarElemento("div", { className: "cartao-cabecalho" }, [
-          criarElemento("h2", { textContent: `Progresso do relatório (${anoSelecionado})` }),
-          criarElemento("span", {
-            className: "badge-progresso",
-            textContent: `${progresso.preenchidos} de ${progresso.total} (${progresso.percentual}%)`,
-          }),
+          criarElemento("div", {}, [
+            criarElemento("h2", { textContent: `Relatório ${anoSelecionado}` }),
+            criarElemento("p", {
+              className: "pagina-meta",
+              textContent: `${progresso.preenchidos} de ${progresso.total} itens preenchidos`,
+            }),
+          ]),
+          criarElemento("div", { className: "acoes-linha" }, [
+            criarElemento("span", {
+              className: "pagina-meta",
+              textContent: `${progresso.percentual}%`,
+            }),
+            criarElemento("a", {
+              href: "#/relatorio",
+              className: "btn btn-secundario",
+              textContent: "Continuar relatório",
+            }),
+          ]),
         ]),
         criarElemento("div", { className: "progresso-barra" }, [
           criarElemento("div", {
@@ -139,18 +139,14 @@ export function renderizarInicio(container) {
             style: `width: ${progresso.percentual}%`,
           }),
         ]),
-        criarElemento("div", { className: "acoes-linha" }, [
-          criarElemento("a", { href: "#/relatorio", className: "btn btn-secundario", textContent: "Continuar relatório" }),
-          criarElemento("a", { href: "#/identificacao", className: "btn btn-texto", textContent: "Identificação e Campo" }),
-        ]),
       ])
     );
 
-    // Últimos lançamentos
+    // Últimos lançamentos em lista contínua com divisores 1px
     const blocoRecentes = criarElemento("section", { className: "cartao" }, [
       criarElemento("div", { className: "cartao-cabecalho" }, [
         criarElemento("h2", { textContent: `Últimos lançamentos (${anoSelecionado})` }),
-        criarElemento("a", { href: "#/atos", textContent: "Ver todos" }),
+        criarElemento("a", { href: "#/atos", className: "texto-muted", textContent: "Ver histórico" }),
       ]),
     ]);
 
@@ -158,7 +154,7 @@ export function renderizarInicio(container) {
       blocoRecentes.appendChild(
         criarElemento("div", {
           className: "estado-vazio",
-          textContent: `Nenhum lançamento registrado em ${anoSelecionado} ainda.`,
+          textContent: `Nenhum lançamento registrado em ${anoSelecionado}. Use o botão + Registrar no topo.`,
         })
       );
     } else {
@@ -196,61 +192,56 @@ export function renderizarInicio(container) {
 
     container.appendChild(blocoRecentes);
 
-    // Cartão compacto de perfil do ministro
-    const inputNome = criarElemento("input", {
-      id: "perfil-nome",
-      type: "text",
-      value: pastor?.nome || "",
-      placeholder: "Rev. Nome Completo",
-      autocomplete: "name",
-    });
+    // Cartão discreto de perfil apenas se o nome ainda não estiver preenchido
+    if (pastor && !pastor.nome) {
+      const inputNome = criarElemento("input", {
+        id: "perfil-nome",
+        type: "text",
+        value: "",
+        placeholder: "Rev. Nome Completo",
+        autocomplete: "name",
+      });
 
-    const formPerfil = criarElemento("form", { className: "login-form" }, [
-      criarElemento("div", { className: "campo" }, [
-        criarElemento("label", { for: "perfil-nome", textContent: "Nome do ministro" }),
-        inputNome,
-      ]),
-      criarElemento("p", {
-        className: "texto-suave",
-        textContent: pastor?.email ? `E-mail autenticado: ${pastor.email}` : "Carregando conta...",
-      }),
-      criarElemento("div", { className: "acoes-linha" }, [
-        criarElemento("button", {
-          type: "submit",
-          className: "btn btn-secundario",
-          disabled: salvandoPerfil || !pastor,
-          textContent: salvandoPerfil ? "Salvando..." : "Salvar nome",
-        }),
-      ]),
-    ]);
+      const formPerfil = criarElemento("form", { className: "login-form" }, [
+        criarElemento("div", { className: "campo" }, [
+          criarElemento("label", { for: "perfil-nome", textContent: "Complete seu nome de exibição" }),
+          inputNome,
+        ]),
+        criarElemento("div", { className: "acoes-linha" }, [
+          criarElemento("button", {
+            type: "submit",
+            className: "btn btn-secundario",
+            disabled: salvandoPerfil,
+            textContent: salvandoPerfil ? "Salvando..." : "Salvar nome",
+          }),
+        ]),
+      ]);
 
-    formPerfil.addEventListener("submit", async (evento) => {
-      evento.preventDefault();
-      const nome = inputNome.value.trim();
-      if (!nome) {
-        mostrarToast("Informe o nome do ministro.");
-        return;
-      }
-      salvandoPerfil = true;
-      desenhar();
-      try {
-        const atualizado = await atualizarPerfilPastor({ nome });
-        atualizarEstado({ pastor: atualizado });
-        mostrarToast("Perfil atualizado.");
-      } catch (erro) {
-        mostrarToast(erro.message);
-      } finally {
-        salvandoPerfil = false;
+      formPerfil.addEventListener("submit", async (evento) => {
+        evento.preventDefault();
+        const nome = inputNome.value.trim();
+        if (!nome) return;
+        salvandoPerfil = true;
         desenhar();
-      }
-    });
+        try {
+          const atualizado = await atualizarPerfilPastor({ nome });
+          atualizarEstado({ pastor: atualizado });
+          mostrarToast("Perfil atualizado.");
+        } catch (erro) {
+          mostrarToast(erro.message);
+        } finally {
+          salvandoPerfil = false;
+          desenhar();
+        }
+      });
 
-    container.appendChild(
-      criarElemento("section", { className: "cartao" }, [
-        criarElemento("h2", { textContent: "Sua conta" }),
-        formPerfil,
-      ])
-    );
+      container.appendChild(
+        criarElemento("section", { className: "cartao" }, [
+          criarElemento("h2", { textContent: "Sua conta" }),
+          formPerfil,
+        ])
+      );
+    }
   }
 
   carregarTudo();

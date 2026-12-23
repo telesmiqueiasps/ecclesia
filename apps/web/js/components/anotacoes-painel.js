@@ -232,6 +232,7 @@ export function criarControladorAnotacoes({ ano, secao, titulo = "Anotações do
     });
 
     const painel = criarElemento("div", { className: "modal-painel" }, [
+      criarElemento("div", { className: "sheet-alca", "aria-hidden": "true" }),
       criarElemento("div", { className: "modal-cabecalho" }, [
         criarElemento("h2", { textContent: titulo }),
         criarElemento(

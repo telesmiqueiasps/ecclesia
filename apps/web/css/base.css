@@ -7,39 +7,61 @@
 html {
   font-size: 16px;
   -webkit-text-size-adjust: 100%;
+  overflow-x: hidden;
 }
 
 body {
   margin: 0;
   font-family: var(--fonte-ui);
-  font-size: 1rem;
+  font-size: 0.875rem;
   line-height: 1.5;
-  color: var(--texto);
-  background-color: var(--fundo);
+  color: var(--text-primary);
+  background-color: var(--bg-canvas);
   min-height: 100dvh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
 }
 
 h1,
-h2,
-h3,
 .titulo-serifa {
   font-family: var(--fonte-titulo);
-  color: var(--verde-700);
-  font-weight: 600;
-  line-height: 1.25;
+  color: var(--text-primary);
+  font-weight: 500;
+  font-size: 1.5rem;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
   margin: 0;
 }
 
-h1 {
-  font-size: 1.75rem;
+@media (min-width: 1024px) {
+  h1,
+  .titulo-serifa {
+    font-size: 1.75rem;
+  }
 }
 
 h2 {
-  font-size: 1.35rem;
+  font-family: var(--fonte-ui);
+  color: var(--text-primary);
+  font-weight: 600;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+  margin: 0;
+}
+
+@media (min-width: 1024px) {
+  h2 {
+    font-size: 1rem;
+  }
 }
 
 h3 {
-  font-size: 1.125rem;
+  font-family: var(--fonte-ui);
+  color: var(--text-primary);
+  font-weight: 600;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+  margin: 0;
 }
 
 p {
@@ -47,7 +69,11 @@ p {
 }
 
 a {
-  color: var(--verde-700);
+  color: var(--brand-text);
+  text-decoration: none;
+}
+
+a:hover {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -61,18 +87,22 @@ textarea {
 }
 
 :focus-visible {
-  outline: 3px solid var(--verde-700);
+  outline: 2px solid var(--border-focus);
   outline-offset: 2px;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
 }
 
 .skip-link {
   position: absolute;
   left: -9999px;
   top: var(--esp-2);
-  background: var(--verde-900);
-  color: var(--superficie);
-  padding: var(--esp-3) var(--esp-4);
-  border-radius: var(--raio);
+  background: var(--brand-primary);
+  color: var(--text-on-brand);
+  padding: var(--esp-2) var(--esp-4);
+  border-radius: var(--raio-controle);
   z-index: 1000;
 }
 

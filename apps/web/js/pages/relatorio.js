@@ -7,6 +7,14 @@ import {
 } from "../dados-relatorio.js";
 import { obterEstado } from "../store.js";
 
+function statusDot(texto, estado = "neutro") {
+  const classeDot = estado === "neutro" ? "status-dot" : `status-dot ${estado}`;
+  return criarElemento("span", { className: "status-dot-label" }, [
+    criarElemento("span", { className: classeDot, "aria-hidden": "true" }),
+    texto,
+  ]);
+}
+
 export function renderizarRelatorioHub(container) {
   let relatorio = null;
   let carregando = true;
@@ -32,27 +40,37 @@ export function renderizarRelatorioHub(container) {
     const { anoSelecionado } = obterEstado();
 
     const progresso = calcularProgressoRelatorio(relatorio);
-    const statusTexto = relatorio?.status === "finalizado" ? "Finalizado" : "Rascunho";
+    const finalizado = relatorio?.status === "finalizado";
 
-    const barra = criarElemento("div", { className: "progresso-barra", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(progresso.percentual) }, [
+    // Cabeçalho de progresso limpo (sem faixa verde-limão)
+    container.appendChild(
+      criarElemento("header", { className: "pagina-cabecalho" }, [
+        criarElemento("div", { className: "pagina-cabecalho-topo" }, [
+          criarElemento("h1", { textContent: `Relatório ${anoSelecionado}` }),
+          statusDot(
+            `${finalizado ? "Finalizado" : "Rascunho"} · ${progresso.percentual}%`,
+            finalizado ? "concluido" : "ativo"
+          ),
+        ]),
+        criarElemento("p", { className: "texto-suave", textContent: ABERTURA_PARTE_III.titulo }),
+        criarElemento("p", { className: "epigrafe", textContent: `“${ABERTURA_PARTE_III.epigrafe}”` }),
+      ])
+    );
+
+    container.appendChild(
       criarElemento("div", {
-        className: "progresso-preenchimento",
-        style: `width: ${progresso.percentual}%`,
-      }),
-    ]);
-
-    const abertura = criarElemento("section", { className: "cartao cartao-faixa" }, [
-      criarElemento("div", { className: "cartao-cabecalho" }, [
-        criarElemento("h1", { textContent: `Relatório ${anoSelecionado}` }),
-        criarElemento("span", { className: "badge-progresso", textContent: `${statusTexto} · ${progresso.percentual}%` }),
-      ]),
-      barra,
-      criarElemento("h2", { textContent: ABERTURA_PARTE_III.titulo }),
-      criarElemento("p", { className: "epigrafe", textContent: `“${ABERTURA_PARTE_III.epigrafe}”` }),
-      criarElemento("p", { className: "texto-suave", textContent: ABERTURA_PARTE_III.apresentacao }),
-    ]);
-
-    container.appendChild(abertura);
+        className: "progresso-barra",
+        role: "progressbar",
+        "aria-valuemin": "0",
+        "aria-valuemax": "100",
+        "aria-valuenow": String(progresso.percentual),
+      }, [
+        criarElemento("div", {
+          className: "progresso-preenchimento",
+          style: `width: ${progresso.percentual}%`,
+        }),
+      ])
+    );
 
     if (erro) {
       container.appendChild(
@@ -73,35 +91,28 @@ export function renderizarRelatorioHub(container) {
 
     const ident = relatorio?.identificacao || {};
     const campo = relatorio?.campo || {};
-    const identPreenchida = Boolean(ident.nome && ident.presbiterio);
-    const campoPreenchido = (campo.igrejas?.length || 0) > 0 || (campo.congregacoes?.length || 0) > 0;
+    const identOk = Boolean(ident.nome && ident.presbiterio);
+    const campoOk = (campo.igrejas?.length || 0) > 0 || (campo.congregacoes?.length || 0) > 0;
 
-    // Seções I e II
     const blocoIdentificacao = criarElemento("a", { href: "#/identificacao", className: "cartao-secao" }, [
       criarElemento("div", { className: "cartao-secao-topo" }, [
         criarElemento("span", { className: "badge-letra", textContent: "I–II" }),
-        criarElemento("span", {
-          className: "badge-progresso",
-          textContent: identPreenchida && campoPreenchido ? "Preenchido" : "Em andamento",
-        }),
+        statusDot(identOk && campoOk ? "Concluído" : "Em andamento", identOk && campoOk ? "concluido" : "aviso"),
       ]),
-      criarElemento("h3", { textContent: "Identificação e Campo de Trabalho" }),
+      criarElemento("h3", { textContent: "Identificação e Campo" }),
       criarElemento("p", {
         className: "texto-suave",
-        textContent: "Cabeçalho (Sínodo e Presbitério), dados pessoais do ministro, igrejas e congregações.",
+        textContent: "Sínodo, Presbitério, dados do ministro, igrejas e congregações.",
       }),
     ]);
 
-    // Seções A, B, C, D
     const cartoesSecoes = Object.values(SECOES_AVALIACAO).map((sec) => {
       const resp = relatorio?.avaliacoes?.[sec.letra]?.respondidas ?? 0;
+      const estado = resp === 5 ? "concluido" : resp > 0 ? "ativo" : "neutro";
       return criarElemento("a", { href: `#/secao/${sec.letra}`, className: "cartao-secao" }, [
         criarElemento("div", { className: "cartao-secao-topo" }, [
           criarElemento("span", { className: "badge-letra", textContent: sec.letra }),
-          criarElemento("span", {
-            className: "badge-progresso",
-            textContent: `${resp} de 5 respondidas`,
-          }),
+          statusDot(`${resp} de 5`, estado),
         ]),
         criarElemento("h3", { textContent: sec.titulo }),
         criarElemento("p", { className: "epigrafe", textContent: `“${sec.epigrafe}”` }),
@@ -111,16 +122,13 @@ export function renderizarRelatorioHub(container) {
     const art37Ok = Boolean(relatorio?.ministerio_art37?.trim() || relatorio?.atuacao_conciliar?.trim());
     const cartaoMinisterio = criarElemento("a", { href: "#/ministerio", className: "cartao-secao" }, [
       criarElemento("div", { className: "cartao-secao-topo" }, [
-        criarElemento("span", { className: "badge-letra", textContent: "37" }),
-        criarElemento("span", {
-          className: "badge-progresso",
-          textContent: art37Ok ? "Preenchido" : "Opcional / Em aberto",
-        }),
+        criarElemento("span", { className: "badge-letra", textContent: "Art. 37" }),
+        statusDot(art37Ok ? "Preenchido" : "Em aberto", art37Ok ? "concluido" : "neutro"),
       ]),
       criarElemento("h3", { textContent: "Ministério e Concílios" }),
       criarElemento("p", {
         className: "texto-suave",
-        textContent: "Artigo 37 da CI/IPB e atuação em Comissões, Secretarias, Juntas e Autarquias.",
+        textContent: "Artigo 37 da CI/IPB e atuação em Comissões, Secretarias e Juntas.",
       }),
     ]);
 
@@ -133,12 +141,9 @@ export function renderizarRelatorioHub(container) {
     const cartaoOutras = criarElemento("a", { href: "#/outras", className: "cartao-secao" }, [
       criarElemento("div", { className: "cartao-secao-topo" }, [
         criarElemento("span", { className: "badge-letra", textContent: "IV–V" }),
-        criarElemento("span", {
-          className: "badge-progresso",
-          textContent: ivOk ? "Preenchido" : "Em aberto",
-        }),
+        statusDot(ivOk ? "Preenchido" : "Em aberto", ivOk ? "concluido" : "neutro"),
       ]),
-      criarElemento("h3", { textContent: "Outras Atividades, Informações e Fechamento" }),
+      criarElemento("h3", { textContent: "Outras Atividades e Fechamento" }),
       criarElemento("p", {
         className: "texto-suave",
         textContent: "Seções IV e V, escala de resultados, local e data para assinatura.",
@@ -148,27 +153,24 @@ export function renderizarRelatorioHub(container) {
     const cartaoEmitir = criarElemento("a", { href: "#/emitir", className: "cartao-secao" }, [
       criarElemento("div", { className: "cartao-secao-topo" }, [
         criarElemento("span", { className: "badge-letra", textContent: "PDF" }),
-        criarElemento("span", {
-          className: "badge-progresso",
-          textContent: relatorio?.status === "finalizado" ? "Finalizado" : "Rascunho",
-        }),
+        statusDot(finalizado ? "Finalizado" : "Rascunho", finalizado ? "concluido" : "ativo"),
       ]),
       criarElemento("h3", { textContent: "Emitir Relatório (PDF)" }),
       criarElemento("p", {
         className: "texto-suave",
-        textContent: "Conferir pendências, pré-visualizar, finalizar versão oficial e baixar o PDF (CSM/IPB 2022 v2.0).",
+        textContent: "Conferir pendências, pré-visualizar, finalizar e baixar o PDF oficial.",
       }),
     ]);
 
-    const grade = criarElemento("div", { className: "grade-cards" }, [
-      blocoIdentificacao,
-      ...cartoesSecoes,
-      cartaoMinisterio,
-      cartaoOutras,
-      cartaoEmitir,
-    ]);
-
-    container.appendChild(grade);
+    container.appendChild(
+      criarElemento("div", { className: "grade-cards" }, [
+        blocoIdentificacao,
+        ...cartoesSecoes,
+        cartaoMinisterio,
+        cartaoOutras,
+        cartaoEmitir,
+      ])
+    );
   }
 
   carregar();

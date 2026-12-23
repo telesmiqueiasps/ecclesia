@@ -1,6 +1,6 @@
 import { obterRelatorio, salvarAvaliacao } from "../api.js";
 import { criarControladorAnotacoes } from "../components/anotacoes-painel.js";
-import { criarElemento, mostrarToast } from "../components/ui.js";
+import { criarElemento, criarIcone, mostrarToast } from "../components/ui.js";
 import { ENUNCIADO_P3, OPCOES_ESCALA_RESULTADO, SECOES_AVALIACAO } from "../dados-relatorio.js";
 import { obterEstado } from "../store.js";
 
@@ -144,13 +144,13 @@ export function renderizarSecaoAvaliacao(container, letra) {
 
     const abas = criarElemento(
       "nav",
-      { className: "abas-grupos", "aria-label": "Seções do relatório" },
+      { className: "abas-secoes", "aria-label": "Seções do relatório" },
       [
-        criarElemento("a", { href: "#/relatorio", className: "aba-grupo", textContent: "Resumo" }),
+        criarElemento("a", { href: "#/relatorio", className: "aba-secao", textContent: "Resumo" }),
         ...Object.values(SECOES_AVALIACAO).map((s) =>
           criarElemento("a", {
             href: `#/secao/${s.letra}`,
-            className: "aba-grupo",
+            className: "aba-secao",
             "aria-current": s.letra === secaoInfo.letra ? "page" : undefined,
             textContent: `${s.letra}. ${s.titulo}`,
           })
@@ -158,15 +158,16 @@ export function renderizarSecaoAvaliacao(container, letra) {
       ]
     );
 
-    const cabecalho = criarElemento("section", { className: "cartao cartao-faixa" }, [
-      criarElemento("div", { className: "cartao-cabecalho" }, [
-        criarElemento("div", {}, [
-          criarElemento("h1", { textContent: `${secaoInfo.letra}. ${secaoInfo.titulo}` }),
-          criarElemento("p", { className: "epigrafe", textContent: `“${secaoInfo.epigrafe}”` }),
-        ]),
+    const cabecalho = criarElemento("header", { className: "pagina-cabecalho" }, [
+      criarElemento("div", { className: "pagina-cabecalho-topo" }, [
+        criarElemento("h1", { textContent: `${secaoInfo.letra}. ${secaoInfo.titulo}` }),
         controladorAnotacoes.criarBotaoMobile(),
       ]),
-      criarElemento("p", { className: "alerta alerta-info", textContent: secaoInfo.tutorial }),
+      criarElemento("p", { className: "epigrafe", textContent: `“${secaoInfo.epigrafe}”` }),
+      criarElemento("p", { className: "nota-info" }, [
+        criarIcone("info", "icone-sm"),
+        criarElemento("span", { textContent: secaoInfo.tutorial }),
+      ]),
     ]);
 
     container.append(abas, cabecalho);

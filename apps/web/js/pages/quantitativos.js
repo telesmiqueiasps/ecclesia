@@ -11,19 +11,16 @@ import { dataPadraoParaAno, formatarDataBr, gerarUuid, obterEstado } from "../st
 const CONFIG_GRUPOS = {
   atos: {
     titulo: "Atos Pastorais",
-    rota: "/atos",
     aviso:
       "Profissões de Fé & Batismos é uma categoria independente. Não lance o mesmo ato duas vezes em categorias diferentes.",
   },
   doutrinacao: {
     titulo: "Doutrinação",
-    rota: "/doutrinacao",
     aviso:
       "Em Outros, informe a quantidade e uma breve descrição na observação. Para acumulado anterior, use “saldo inicial”.",
   },
   visitas: {
     titulo: "Visitas",
-    rota: "/visitas",
     aviso:
       "Registre somente quantidades. Não registre nomes nem detalhes confidenciais nas observações.",
   },
@@ -121,50 +118,24 @@ export function renderizarQuantitativos(container, grupo) {
   function desenhar() {
     container.replaceChildren();
     const { anoSelecionado } = obterEstado();
-
-    const abas = criarElemento(
-      "nav",
-      { className: "abas-grupos", "aria-label": "Grupos de atividades" },
-      Object.entries(CONFIG_GRUPOS).map(([chave, info]) =>
-        criarElemento("a", {
-          href: `#${info.rota}`,
-          className: "aba-grupo",
-          "aria-current": chave === grupo ? "page" : undefined,
-          textContent: info.titulo,
-        })
-      )
-    );
-
     const totalGrupo = totais?.totais_por_grupo?.[grupo] ?? 0;
 
-    const cabecalho = criarElemento("section", { className: "cartao cartao-faixa" }, [
-      criarElemento("div", { className: "cartao-cabecalho" }, [
-        criarElemento("div", {}, [
+    // Cabeçalho editorial limpo (sem pills redundantes e sem botão duplicado)
+    container.appendChild(
+      criarElemento("header", { className: "pagina-cabecalho" }, [
+        criarElemento("div", { className: "pagina-cabecalho-topo" }, [
           criarElemento("h1", { textContent: meta.titulo }),
-          criarElemento("p", {
-            className: "texto-suave",
-            textContent: `Total em ${anoSelecionado}: ${totalGrupo}`,
+          criarElemento("span", {
+            className: "pagina-meta",
+            textContent: `${totalGrupo} ${totalGrupo === 1 ? "registro" : "registros"} em ${anoSelecionado}`,
           }),
         ]),
-        criarElemento(
-          "button",
-          {
-            type: "button",
-            className: "btn btn-primario",
-            onClick: () =>
-              abrirModalRegistroRapido({
-                grupoPadrao: grupo,
-                categoriaPadrao: categoriaFiltro || null,
-                aoSalvar: carregarDados,
-              }),
-          },
-          [criarIcone("plus"), "Registrar"]
-        ),
-      ]),
-      criarElemento("p", { className: "alerta alerta-info", textContent: meta.aviso }),
-    ]);
-
-    container.append(abas, cabecalho);
+        criarElemento("p", { className: "nota-info" }, [
+          criarIcone("info", "icone-sm"),
+          criarElemento("span", { textContent: meta.aviso }),
+        ]),
+      ])
+    );
 
     if (erro) {
       container.appendChild(
@@ -173,20 +144,22 @@ export function renderizarQuantitativos(container, grupo) {
     }
 
     if (carregando && !totais) {
-      const gradeEsqueleto = criarElemento("div", { className: "grade-cards" }, [
-        criarElemento("div", { className: "esqueleto" }),
-        criarElemento("div", { className: "esqueleto" }),
-        criarElemento("div", { className: "esqueleto" }),
-      ]);
-      container.appendChild(gradeEsqueleto);
+      container.appendChild(
+        criarElemento("div", { className: "grade-cards" }, [
+          criarElemento("div", { className: "esqueleto" }),
+          criarElemento("div", { className: "esqueleto" }),
+          criarElemento("div", { className: "esqueleto" }),
+        ])
+      );
       return;
     }
 
     const categoriasGrupo = (totais?.categorias || []).filter((c) => c.grupo === grupo);
 
+    // Lista compacta no mobile (< 640px) e grid 2/3 colunas em telas maiores
     const grade = criarElemento(
       "div",
-      { className: "grade-cards" },
+      { className: "grade-contadores" },
       categoriasGrupo.map((cat) => {
         const selecionada = categoriaFiltro === cat.codigo;
         const emEnvio = salvandoMaisUm === cat.codigo;
@@ -211,20 +184,14 @@ export function renderizarQuantitativos(container, grupo) {
                 criarElemento("span", { className: "cartao-contagem-numero", textContent: String(cat.total) }),
               ]
             ),
-            criarElemento("div", { className: "cartao-contagem-rodape" }, [
-              criarElemento("span", {
-                className: "link-historico",
-                textContent: selecionada ? "Filtrando histórico" : "Toque para filtrar",
-              }),
-              criarElemento("button", {
-                type: "button",
-                className: "btn-mais-um",
-                disabled: emEnvio,
-                "aria-label": `Adicionar 1 em ${cat.rotulo}`,
-                textContent: emEnvio ? "..." : "+1",
-                onClick: () => registrarMaisUm(cat),
-              }),
-            ]),
+            criarElemento("button", {
+              type: "button",
+              className: "btn-mais-um",
+              disabled: emEnvio,
+              "aria-label": `Adicionar 1 em ${cat.rotulo}`,
+              textContent: emEnvio ? "..." : "+1",
+              onClick: () => registrarMaisUm(cat),
+            }),
           ]
         );
       })
@@ -232,7 +199,7 @@ export function renderizarQuantitativos(container, grupo) {
 
     container.appendChild(grade);
 
-    // Seção de histórico com filtro por mês e categoria
+    // Histórico com filtro por mês e categoria
     const selectMes = criarElemento(
       "select",
       {
@@ -274,10 +241,10 @@ export function renderizarQuantitativos(container, grupo) {
     const blocoHistorico = criarElemento("section", { className: "cartao" }, [
       criarElemento("div", { className: "historico-cabecalho" }, [
         criarElemento("div", {}, [
-          criarElemento("h2", { textContent: "Histórico de lançamentos" }),
+          criarElemento("h2", { textContent: "Histórico" }),
           criarElemento("p", {
-            className: "texto-suave",
-            textContent: `${historico.length} registro(s) · soma exibida: ${somaFiltrada}`,
+            className: "pagina-meta",
+            textContent: `${historico.length} ${historico.length === 1 ? "lançamento" : "lançamentos"} · soma: ${somaFiltrada}`,
           }),
         ]),
         filtros,
@@ -288,7 +255,7 @@ export function renderizarQuantitativos(container, grupo) {
       blocoHistorico.appendChild(
         criarElemento("div", {
           className: "estado-vazio",
-          textContent: "Nenhum lançamento encontrado para este filtro. Use +1 ou o botão Registrar.",
+          textContent: "Nenhum lançamento para este filtro. Use +1 ou o botão + no topo.",
         })
       );
     } else {
@@ -332,7 +299,7 @@ export function renderizarQuantitativos(container, grupo) {
                       aoSalvar: carregarDados,
                     }),
                 },
-                [criarIcone("edit")]
+                [criarIcone("edit", "icone-sm")]
               ),
               criarElemento(
                 "button",
@@ -354,7 +321,7 @@ export function renderizarQuantitativos(container, grupo) {
                     }
                   },
                 },
-                [criarIcone("trash")]
+                [criarIcone("trash", "icone-sm")]
               ),
             ]),
           ])

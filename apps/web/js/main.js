@@ -2,8 +2,8 @@ import { inicializarAutenticacao, sair } from "./auth.js";
 import { abrirModalRegistroRapido } from "./components/registro-rapido.js";
 import { criarElemento, criarIcone, mostrarToast } from "./components/ui.js";
 import { renderizarEmitir } from "./pages/emitir.js";
-import { renderizarInicio } from "./pages/inicio.js";
 import { renderizarIdentificacao } from "./pages/identificacao.js";
+import { renderizarInicio } from "./pages/inicio.js";
 import { renderizarLogin } from "./pages/login.js";
 import { renderizarMinisterio } from "./pages/ministerio.js";
 import { renderizarOutras } from "./pages/outras.js";
@@ -22,8 +22,38 @@ const ITENS_SIDEBAR = [
   { rota: "/identificacao", rotulo: "Identificação", icone: "user" },
 ];
 
-const ROTAS_ATIVIDADES = new Set(["/atividades", "/atos", "/doutrinacao", "/visitas"]);
-const ROTAS_RELATORIO = new Set(["/relatorio", "/ministerio", "/outras", "/emitir", "/secao/A", "/secao/B", "/secao/C", "/secao/D"]);
+const ROTAS_RELATORIO = new Set([
+  "/relatorio",
+  "/ministerio",
+  "/outras",
+  "/emitir",
+  "/secao/A",
+  "/secao/B",
+  "/secao/C",
+  "/secao/D",
+]);
+
+const ROTAS_MAIS = new Set(["/doutrinacao", "/identificacao"]);
+
+function tituloDaRota(rota) {
+  const mapa = {
+    "/inicio": "Início",
+    "/atos": "Atos Pastorais",
+    "/atividades": "Atos Pastorais",
+    "/doutrinacao": "Doutrinação",
+    "/visitas": "Visitas",
+    "/relatorio": "Relatório",
+    "/identificacao": "Identificação",
+    "/ministerio": "Ministério e Concílios",
+    "/outras": "Outras Atividades",
+    "/emitir": "Emitir Relatório",
+    "/secao/A": "Seção A · Liderança",
+    "/secao/B": "Seção B · Nutrição",
+    "/secao/C": "Seção C · Assistência",
+    "/secao/D": "Seção D · Proteção",
+  };
+  return mapa[rota] || "Relatório Pastoral";
+}
 
 function grupoDaRota(rota) {
   if (rota === "/atos" || rota === "/atividades") return "atos";
@@ -33,32 +63,80 @@ function grupoDaRota(rota) {
 }
 
 function criarIndicadorStatus(apiStatus) {
-  let texto = "Conectado";
-  let classe = "status-pill";
-
-  if (apiStatus === "conectando") {
-    texto = "Conectando...";
-    classe = "status-pill conectando";
-  } else if (apiStatus === "erro") {
-    texto = "Sem conexão com a API";
-    classe = "status-pill erro";
-  } else if (apiStatus === "ocioso") {
-    texto = "Pronto";
+  // Só exibe indicador técnico se estiver conectando ou em erro (DESIGN.md)
+  if (apiStatus !== "conectando" && apiStatus !== "erro") {
+    return criarElemento("span", { "data-status-api": apiStatus, hidden: true });
   }
-
-  return criarElemento("span", { className: classe, "data-status-api": apiStatus, textContent: texto });
+  const texto = apiStatus === "conectando" ? "Conectando..." : "Sem conexão";
+  return criarElemento("span", {
+    className: `status-banner ${apiStatus}`,
+    "data-status-api": apiStatus,
+    textContent: texto,
+  });
 }
 
-function renderizarEmConstrucao(container, titulo) {
-  container.replaceChildren(
-    criarElemento("section", { className: "cartao cartao-faixa" }, [
-      criarElemento("h1", { textContent: titulo }),
-      criarElemento("p", {
-        className: "texto-suave",
-        textContent: "Esta tela será implementada nas próximas fases do plano.",
-      }),
-    ])
-  );
+function abrirMenuMaisMobile() {
+  const anterior = document.getElementById("sheet-menu-mais");
+  if (anterior) anterior.remove();
+
+  const overlay = criarElemento("div", {
+    id: "sheet-menu-mais",
+    className: "modal-overlay",
+    role: "dialog",
+    "aria-modal": "true",
+    "aria-label": "Mais opções",
+  });
+
+  const fechar = () => overlay.remove();
+  overlay.addEventListener("click", (e) => {
+    if (e.target === overlay) fechar();
+  });
+
+  const painel = criarElemento("div", { className: "modal-painel" }, [
+    criarElemento("div", { className: "sheet-alca", "aria-hidden": "true" }),
+    criarElemento("div", { className: "modal-cabecalho" }, [
+      criarElemento("h2", { textContent: "Mais opções" }),
+      criarElemento(
+        "button",
+        { type: "button", className: "btn-icone", "aria-label": "Fechar", onClick: fechar },
+        [criarIcone("close")]
+      ),
+    ]),
+    criarElemento("nav", { className: "sheet-menu" }, [
+      criarElemento(
+        "a",
+        { href: "#/doutrinacao", className: "sheet-menu-item", onClick: fechar },
+        [criarIcone("book"), "Doutrinação"]
+      ),
+      criarElemento(
+        "a",
+        { href: "#/identificacao", className: "sheet-menu-item", onClick: fechar },
+        [criarIcone("user"), "Identificação e Campo"]
+      ),
+      criarElemento(
+        "a",
+        { href: "#/emitir", className: "sheet-menu-item", onClick: fechar },
+        [criarIcone("file"), "Emitir Relatório (PDF)"]
+      ),
+      criarElemento(
+        "button",
+        {
+          type: "button",
+          className: "sheet-menu-item perigo",
+          onClick: async () => {
+            fechar();
+            await sair();
+            mostrarToast("Sessão encerrada.");
+            navegarPara("/login");
+          },
+        },
+        [criarIcone("logout"), "Sair da conta"]
+      ),
+    ]),
+  ]);
+
+  overlay.appendChild(painel);
+  document.body.appendChild(overlay);
 }
 
 function renderizarShellAutenticado(raiz, rota) {
@@ -72,18 +150,22 @@ function renderizarShellAutenticado(raiz, rota) {
 
   const recarregarPaginaAtual = () => renderizarConteudo(conteudo, obterRotaAtual());
 
-  const navLinks = ITENS_SIDEBAR.map((item) =>
-    criarElemento(
+  const navLinks = ITENS_SIDEBAR.map((item) => {
+    const ativo =
+      rota === item.rota ||
+      (item.rota === "/relatorio" && ROTAS_RELATORIO.has(rota)) ||
+      (item.rota === "/atos" && rota === "/atividades");
+    return criarElemento(
       "a",
       {
         href: `#${item.rota}`,
         className: "nav-item",
-        "aria-current": rota === item.rota ? "page" : undefined,
+        "aria-current": ativo ? "page" : undefined,
         title: item.rotulo,
       },
-      [criarIcone(item.icone), criarElemento("span", { className: "nav-rotulo", textContent: item.rotulo })]
-    )
-  );
+      [criarIcone(item.icone), criarElemento("span", { textContent: item.rotulo })]
+    );
+  });
 
   const botaoSair = criarElemento(
     "button",
@@ -97,7 +179,7 @@ function renderizarShellAutenticado(raiz, rota) {
         navegarPara("/login");
       },
     },
-    [criarIcone("logout"), criarElemento("span", { className: "nav-rotulo", textContent: "Sair" })]
+    [criarIcone("logout"), criarElemento("span", { textContent: "Sair" })]
   );
 
   const sidebar = criarElemento("aside", { className: "sidebar", "aria-label": "Navegação principal" }, [
@@ -134,30 +216,32 @@ function renderizarShellAutenticado(raiz, rota) {
     "button",
     {
       type: "button",
-      className: "btn btn-primario btn-registrar-topo",
+      className: "btn-registrar-topo",
+      "aria-label": "Registrar lançamento",
       onClick: () =>
         abrirModalRegistroRapido({
           grupoPadrao: grupoDaRota(obterRotaAtual()),
           aoSalvar: recarregarPaginaAtual,
         }),
     },
-    [criarIcone("plus"), "Registrar"]
+    [criarIcone("plus"), criarElemento("span", { className: "btn-registrar-topo-texto", textContent: "Registrar" })]
   );
 
   const topo = criarElemento("header", { className: "topo" }, [
     criarElemento("div", { className: "topo-esquerda" }, [
-      criarElemento("span", { className: "topo-titulo", textContent: "Relatório Pastoral" }),
+      criarElemento("span", { className: "topo-titulo", textContent: tituloDaRota(rota) }),
     ]),
     criarElemento("div", { className: "topo-direita" }, [
-      botaoRegistrarTopo,
       criarIndicadorStatus(estado.apiStatus),
       criarElemento("div", { className: "seletor-ano" }, [
         criarElemento("label", { for: "seletor-ano-topo", className: "sr-only", textContent: "Ano" }),
         selectAno,
       ]),
+      botaoRegistrarTopo,
     ]),
   ]);
 
+  // Bottom Navigation Bar (5 itens: Início, Atos, Visitas, Relatório, Mais)
   const barraInferior = criarElemento(
     "nav",
     { className: "barra-inferior", "aria-label": "Navegação móvel" },
@@ -176,23 +260,18 @@ function renderizarShellAutenticado(raiz, rota) {
         {
           href: "#/atos",
           className: "barra-inferior-item",
-          "aria-current": ROTAS_ATIVIDADES.has(rota) ? "page" : undefined,
+          "aria-current": rota === "/atos" || rota === "/atividades" ? "page" : undefined,
         },
-        [criarIcone("activity"), criarElemento("span", { textContent: "Atividades" })]
+        [criarIcone("activity"), criarElemento("span", { textContent: "Atos" })]
       ),
       criarElemento(
-        "button",
+        "a",
         {
-          type: "button",
-          className: "barra-inferior-acao",
-          "aria-label": "Registro rápido",
-          onClick: () =>
-            abrirModalRegistroRapido({
-              grupoPadrao: grupoDaRota(obterRotaAtual()),
-              aoSalvar: recarregarPaginaAtual,
-            }),
+          href: "#/visitas",
+          className: "barra-inferior-item",
+          "aria-current": rota === "/visitas" ? "page" : undefined,
         },
-        [criarIcone("plus")]
+        [criarIcone("users"), criarElemento("span", { textContent: "Visitas" })]
       ),
       criarElemento(
         "a",
@@ -208,13 +287,10 @@ function renderizarShellAutenticado(raiz, rota) {
         {
           type: "button",
           className: "barra-inferior-item",
-          onClick: async () => {
-            await sair();
-            mostrarToast("Sessão encerrada.");
-            navegarPara("/login");
-          },
+          "aria-current": ROTAS_MAIS.has(rota) ? "page" : undefined,
+          onClick: abrirMenuMaisMobile,
         },
-        [criarIcone("more"), criarElemento("span", { textContent: "Sair" })]
+        [criarIcone("more"), criarElemento("span", { textContent: "Mais" })]
       ),
     ]
   );

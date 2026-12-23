@@ -186,17 +186,15 @@ export function renderizarIdentificacao(container) {
     const { anoSelecionado } = obterEstado();
 
     container.appendChild(
-      criarElemento("section", { className: "cartao cartao-faixa" }, [
-        criarElemento("div", { className: "cartao-cabecalho" }, [
-          criarElemento("div", {}, [
-            criarElemento("h1", { textContent: "Identificação e Campo de Trabalho" }),
-            criarElemento("p", {
-              className: "texto-suave",
-              textContent: `Dados do relatório de ${anoSelecionado} (herdados automaticamente ao iniciar o próximo ano).`,
-            }),
-          ]),
+      criarElemento("header", { className: "pagina-cabecalho" }, [
+        criarElemento("div", { className: "pagina-cabecalho-topo" }, [
+          criarElemento("h1", { textContent: "Identificação e Campo de Trabalho" }),
           criarElemento("a", { href: "#/relatorio", className: "btn btn-secundario", textContent: "Voltar ao Relatório" }),
         ]),
+        criarElemento("p", {
+          className: "texto-suave",
+          textContent: `Dados do relatório de ${anoSelecionado} (herdados automaticamente ao iniciar o próximo ano).`,
+        }),
       ])
     );
 
