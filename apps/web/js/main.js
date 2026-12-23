@@ -1,16 +1,29 @@
 import { inicializarAutenticacao, sair } from "./auth.js";
+import { abrirModalRegistroRapido } from "./components/registro-rapido.js";
 import { criarElemento, criarIcone, mostrarToast } from "./components/ui.js";
 import { renderizarInicio } from "./pages/inicio.js";
 import { renderizarLogin } from "./pages/login.js";
+import { renderizarQuantitativos } from "./pages/quantitativos.js";
 import { iniciarRoteador, navegarPara, obterRotaAtual } from "./router.js";
 import { assinarEstado, atualizarEstado, obterAnosDisponiveis, obterEstado } from "./store.js";
 
 const ITENS_SIDEBAR = [
   { rota: "/inicio", rotulo: "Início", icone: "home" },
-  { rota: "/atividades", rotulo: "Atividades", icone: "activity" },
+  { rota: "/atos", rotulo: "Atos Pastorais", icone: "activity" },
+  { rota: "/doutrinacao", rotulo: "Doutrinação", icone: "book" },
+  { rota: "/visitas", rotulo: "Visitas", icone: "users" },
   { rota: "/relatorio", rotulo: "Relatório", icone: "file" },
   { rota: "/identificacao", rotulo: "Identificação", icone: "user" },
 ];
+
+const ROTAS_ATIVIDADES = new Set(["/atividades", "/atos", "/doutrinacao", "/visitas"]);
+
+function grupoDaRota(rota) {
+  if (rota === "/atos" || rota === "/atividades") return "atos";
+  if (rota === "/doutrinacao") return "doutrinacao";
+  if (rota === "/visitas") return "visitas";
+  return null;
+}
 
 function criarIndicadorStatus(apiStatus) {
   let texto = "Conectado";
@@ -44,6 +57,13 @@ function renderizarEmConstrucao(container, titulo) {
 function renderizarShellAutenticado(raiz, rota) {
   const estado = obterEstado();
   raiz.replaceChildren();
+
+  const conteudo = criarElemento("main", {
+    id: "conteudo-principal",
+    className: "conteudo-principal",
+  });
+
+  const recarregarPaginaAtual = () => renderizarConteudo(conteudo, obterRotaAtual());
 
   const navLinks = ITENS_SIDEBAR.map((item) =>
     criarElemento(
@@ -91,7 +111,7 @@ function renderizarShellAutenticado(raiz, rota) {
       "aria-label": "Ano do relatório",
       onChange: (evento) => {
         atualizarEstado({ anoSelecionado: Number(evento.target.value) });
-        renderizarConteudo(conteudo, obterRotaAtual());
+        recarregarPaginaAtual();
       },
     },
     obterAnosDisponiveis().map((ano) =>
@@ -103,11 +123,26 @@ function renderizarShellAutenticado(raiz, rota) {
     )
   );
 
+  const botaoRegistrarTopo = criarElemento(
+    "button",
+    {
+      type: "button",
+      className: "btn btn-primario btn-registrar-topo",
+      onClick: () =>
+        abrirModalRegistroRapido({
+          grupoPadrao: grupoDaRota(obterRotaAtual()),
+          aoSalvar: recarregarPaginaAtual,
+        }),
+    },
+    [criarIcone("plus"), "Registrar"]
+  );
+
   const topo = criarElemento("header", { className: "topo" }, [
     criarElemento("div", { className: "topo-esquerda" }, [
       criarElemento("span", { className: "topo-titulo", textContent: "Relatório Pastoral" }),
     ]),
     criarElemento("div", { className: "topo-direita" }, [
+      botaoRegistrarTopo,
       criarIndicadorStatus(estado.apiStatus),
       criarElemento("div", { className: "seletor-ano" }, [
         criarElemento("label", { for: "seletor-ano-topo", className: "sr-only", textContent: "Ano" }),
@@ -115,11 +150,6 @@ function renderizarShellAutenticado(raiz, rota) {
       ]),
     ]),
   ]);
-
-  const conteudo = criarElemento("main", {
-    id: "conteudo-principal",
-    className: "conteudo-principal",
-  });
 
   const barraInferior = criarElemento(
     "nav",
@@ -137,9 +167,9 @@ function renderizarShellAutenticado(raiz, rota) {
       criarElemento(
         "a",
         {
-          href: "#/atividades",
+          href: "#/atos",
           className: "barra-inferior-item",
-          "aria-current": rota === "/atividades" ? "page" : undefined,
+          "aria-current": ROTAS_ATIVIDADES.has(rota) ? "page" : undefined,
         },
         [criarIcone("activity"), criarElemento("span", { textContent: "Atividades" })]
       ),
@@ -149,7 +179,11 @@ function renderizarShellAutenticado(raiz, rota) {
           type: "button",
           className: "barra-inferior-acao",
           "aria-label": "Registro rápido",
-          onClick: () => mostrarToast("Registro rápido disponível na Fase 2."),
+          onClick: () =>
+            abrirModalRegistroRapido({
+              grupoPadrao: grupoDaRota(obterRotaAtual()),
+              aoSalvar: recarregarPaginaAtual,
+            }),
         },
         [criarIcone("plus")]
       ),
@@ -188,8 +222,12 @@ function renderizarShellAutenticado(raiz, rota) {
 function renderizarConteudo(container, rota) {
   if (rota === "/inicio" || rota === "/") {
     renderizarInicio(container);
-  } else if (rota === "/atividades") {
-    renderizarEmConstrucao(container, "Atividades");
+  } else if (rota === "/atos" || rota === "/atividades") {
+    renderizarQuantitativos(container, "atos");
+  } else if (rota === "/doutrinacao") {
+    renderizarQuantitativos(container, "doutrinacao");
+  } else if (rota === "/visitas") {
+    renderizarQuantitativos(container, "visitas");
   } else if (rota === "/relatorio") {
     renderizarEmConstrucao(container, "Relatório");
   } else if (rota === "/identificacao") {

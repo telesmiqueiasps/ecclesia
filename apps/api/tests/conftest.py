@@ -17,7 +17,28 @@ from app.core.auth import VerificadorJWT, get_verificador_jwt
 from app.core.config import Settings
 from app.core.db import get_db
 from app.main import criar_app
-from app.models import Base
+from app.models import Base, Categoria
+
+CATEGORIAS_TESTE = [
+    ("santa_ceia", "atos", "Santas Ceias", 1),
+    ("batismo_infantil", "atos", "Batismos Infantis", 2),
+    ("bencao_nupcial", "atos", "Bênçãos Nupciais (com ou sem efeito civil)", 3),
+    ("profissao_fe", "atos", "Profissões de Fé", 4),
+    ("funeral", "atos", "Funerais", 5),
+    ("profissao_fe_batismo", "atos", "Profissões de Fé & Batismos", 6),
+    ("pregacao", "doutrinacao", "Pregações", 1),
+    ("evangelizacao", "doutrinacao", "Evangelização", 2),
+    ("discipulado", "doutrinacao", "Discipulado", 3),
+    ("artigo", "doutrinacao", "Artigos", 4),
+    ("producao_online", "doutrinacao", "Produção Online", 5),
+    ("outros", "doutrinacao", "Outros (quantidade + descrição)", 6),
+    ("lares", "visitas", "Lares", 1),
+    ("aconselhamento", "visitas", "Aconselhamentos e Orientações", 2),
+    ("reuniao_oracao", "visitas", "Reuniões de Oração", 3),
+    ("capelania", "visitas", "Capelania (hospitais, escolas, etc.)", 4),
+    ("ponto_pregacao", "visitas", "Pontos de Pregação, Congregações ou Campos Missionários", 5),
+    ("departamento", "visitas", "Departamentos da Igreja", 6),
+]
 
 
 class SessaoAsyncTeste:
@@ -98,6 +119,9 @@ def db_session():
     Base.metadata.create_all(bind=engine)
     SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
     sessao = SessionLocal()
+    for codigo, grupo, rotulo, ordem in CATEGORIAS_TESTE:
+        sessao.add(Categoria(codigo=codigo, grupo=grupo, rotulo=rotulo, ordem=ordem, ativa=True))
+    sessao.commit()
     try:
         yield SessaoAsyncTeste(sessao)
     finally:

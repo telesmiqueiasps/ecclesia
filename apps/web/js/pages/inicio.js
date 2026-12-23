@@ -1,27 +1,47 @@
-import { atualizarPerfilPastor, obterPerfilPastor } from "../api.js";
-import { criarElemento, mostrarToast } from "../components/ui.js";
-import { atualizarEstado, obterEstado } from "../store.js";
+import {
+  atualizarPerfilPastor,
+  listarLancamentos,
+  obterPerfilPastor,
+  obterTotaisAno,
+} from "../api.js";
+import { abrirModalRegistroRapido } from "../components/registro-rapido.js";
+import { criarElemento, criarIcone, mostrarToast } from "../components/ui.js";
+import { atualizarEstado, formatarDataBr, obterEstado } from "../store.js";
 
 export function renderizarInicio(container) {
   let erroCarregamento = "";
   let salvandoPerfil = false;
+  let totais = null;
+  let recentes = [];
+  let carregando = true;
 
-  async function carregarPerfil() {
-    const { pastor } = obterEstado();
-    if (pastor) {
-      desenhar();
-      return;
-    }
-
+  async function carregarTudo() {
+    const { pastor, anoSelecionado } = obterEstado();
+    carregando = true;
     erroCarregamento = "";
     desenhar();
+
     try {
-      const perfil = await obterPerfilPastor();
-      atualizarEstado({ pastor: perfil });
+      const promessas = [
+        obterTotaisAno(anoSelecionado),
+        listarLancamentos({ ano: anoSelecionado, limite: 6 }),
+      ];
+      if (!pastor) {
+        promessas.push(obterPerfilPastor());
+      }
+
+      const resultados = await Promise.all(promessas);
+      totais = resultados[0];
+      recentes = resultados[1];
+      if (!pastor && resultados[2]) {
+        atualizarEstado({ pastor: resultados[2] });
+      }
     } catch (erro) {
       erroCarregamento = erro.message;
+    } finally {
+      carregando = false;
+      desenhar();
     }
-    desenhar();
   }
 
   function desenhar() {
@@ -33,16 +53,25 @@ export function renderizarInicio(container) {
       : "Bem-vindo ao Relatório Pastoral";
 
     const cartaoBoasVindas = criarElemento("section", { className: "cartao cartao-faixa" }, [
-      criarElemento("h1", { textContent: saudacao }),
-      criarElemento("p", {
-        className: "epigrafe",
-        textContent:
-          "“Dar-vos-ei pastores segundo o meu coração, que vos apascentem com conhecimento e com inteligência.” — Jeremias 3.15",
-      }),
-      criarElemento("p", {
-        className: "texto-suave",
-        textContent: `Ano selecionado: ${anoSelecionado}. A fundação do sistema está ativa e pronta para receber os módulos de lançamentos e relatório nas próximas fases.`,
-      }),
+      criarElemento("div", { className: "cartao-cabecalho" }, [
+        criarElemento("div", {}, [
+          criarElemento("h1", { textContent: saudacao }),
+          criarElemento("p", {
+            className: "epigrafe",
+            textContent:
+              "“Dar-vos-ei pastores segundo o meu coração, que vos apascentem com conhecimento e com inteligência.” — Jeremias 3.15",
+          }),
+        ]),
+        criarElemento(
+          "button",
+          {
+            type: "button",
+            className: "btn btn-primario",
+            onClick: () => abrirModalRegistroRapido({ aoSalvar: carregarTudo }),
+          },
+          [criarIcone("plus"), "Registro rápido"]
+        ),
+      ]),
     ]);
 
     container.appendChild(cartaoBoasVindas);
@@ -57,9 +86,88 @@ export function renderizarInicio(container) {
       );
     }
 
-    const grade = criarElemento("div", { className: "grade-cards" });
+    const porGrupo = totais?.totais_por_grupo || { atos: 0, doutrinacao: 0, visitas: 0 };
 
-    // Cartão de perfil (/api/v1/me) para validar autenticação ponta a ponta na Fase 1
+    const gradeTotais = criarElemento("div", { className: "grade-cards" }, [
+      criarElemento("section", { className: "cartao" }, [
+        criarElemento("h2", { textContent: "Atos Pastorais" }),
+        criarElemento("p", {
+          className: "resumo-numero",
+          textContent: carregando && !totais ? "—" : String(porGrupo.atos ?? 0),
+        }),
+        criarElemento("a", { href: "#/atos", textContent: `Abrir Atos de ${anoSelecionado}` }),
+      ]),
+      criarElemento("section", { className: "cartao" }, [
+        criarElemento("h2", { textContent: "Doutrinação" }),
+        criarElemento("p", {
+          className: "resumo-numero",
+          textContent: carregando && !totais ? "—" : String(porGrupo.doutrinacao ?? 0),
+        }),
+        criarElemento("a", { href: "#/doutrinacao", textContent: `Abrir Doutrinação de ${anoSelecionado}` }),
+      ]),
+      criarElemento("section", { className: "cartao" }, [
+        criarElemento("h2", { textContent: "Visitas" }),
+        criarElemento("p", {
+          className: "resumo-numero",
+          textContent: carregando && !totais ? "—" : String(porGrupo.visitas ?? 0),
+        }),
+        criarElemento("a", { href: "#/visitas", textContent: `Abrir Visitas de ${anoSelecionado}` }),
+      ]),
+    ]);
+
+    container.appendChild(gradeTotais);
+
+    // Últimos lançamentos
+    const blocoRecentes = criarElemento("section", { className: "cartao" }, [
+      criarElemento("div", { className: "cartao-cabecalho" }, [
+        criarElemento("h2", { textContent: `Últimos lançamentos (${anoSelecionado})` }),
+        criarElemento("a", { href: "#/atos", textContent: "Ver todos" }),
+      ]),
+    ]);
+
+    if (recentes.length === 0) {
+      blocoRecentes.appendChild(
+        criarElemento("div", {
+          className: "estado-vazio",
+          textContent: `Nenhum lançamento registrado em ${anoSelecionado} ainda.`,
+        })
+      );
+    } else {
+      blocoRecentes.appendChild(
+        criarElemento(
+          "ul",
+          { className: "lista-historico" },
+          recentes.map((item) =>
+            criarElemento("li", { className: "item-historico" }, [
+              criarElemento("div", { className: "item-historico-info" }, [
+                criarElemento("span", {
+                  className: "item-historico-titulo",
+                  textContent: item.categoria_rotulo,
+                }),
+                criarElemento("span", {
+                  className: "item-historico-meta",
+                  textContent: formatarDataBr(item.data),
+                }),
+                item.observacao
+                  ? criarElemento("span", {
+                      className: "item-historico-obs",
+                      textContent: item.observacao,
+                    })
+                  : null,
+              ]),
+              criarElemento("span", {
+                className: "badge-qtd",
+                textContent: `+${item.quantidade}`,
+              }),
+            ])
+          )
+        )
+      );
+    }
+
+    container.appendChild(blocoRecentes);
+
+    // Cartão compacto de perfil do ministro
     const inputNome = criarElemento("input", {
       id: "perfil-nome",
       type: "text",
@@ -75,14 +183,16 @@ export function renderizarInicio(container) {
       ]),
       criarElemento("p", {
         className: "texto-suave",
-        textContent: pastor?.email ? `E-mail autenticado: ${pastor.email}` : "Carregando dados da conta...",
+        textContent: pastor?.email ? `E-mail autenticado: ${pastor.email}` : "Carregando conta...",
       }),
-      criarElemento("button", {
-        type: "submit",
-        className: "btn btn-primario",
-        disabled: salvandoPerfil || !pastor,
-        textContent: salvandoPerfil ? "Salvando..." : "Salvar nome",
-      }),
+      criarElemento("div", { className: "acoes-linha" }, [
+        criarElemento("button", {
+          type: "submit",
+          className: "btn btn-secundario",
+          disabled: salvandoPerfil || !pastor,
+          textContent: salvandoPerfil ? "Salvando..." : "Salvar nome",
+        }),
+      ]),
     ]);
 
     formPerfil.addEventListener("submit", async (evento) => {
@@ -106,31 +216,13 @@ export function renderizarInicio(container) {
       }
     });
 
-    grade.append(
+    container.appendChild(
       criarElemento("section", { className: "cartao" }, [
         criarElemento("h2", { textContent: "Sua conta" }),
         formPerfil,
-      ]),
-      criarElemento("section", { className: "cartao" }, [
-        criarElemento("h2", { textContent: "Lançamentos do ano" }),
-        criarElemento("p", {
-          className: "texto-suave",
-          textContent:
-            "Atos Pastorais, Doutrinação e Visitas estarão disponíveis na Fase 2, com registro rápido em menos de 10 segundos.",
-        }),
-      ]),
-      criarElemento("section", { className: "cartao" }, [
-        criarElemento("h2", { textContent: "Relatório e PDF" }),
-        criarElemento("p", {
-          className: "texto-suave",
-          textContent:
-            "As seções I a V, anotações anuais e a emissão do PDF oficial (CSM/IPB 2022 v2.0) serão entregues nas Fases 3 e 4.",
-        }),
       ])
     );
-
-    container.appendChild(grade);
   }
 
-  carregarPerfil();
+  carregarTudo();
 }

@@ -75,3 +75,35 @@ export function obterPerfilPastor() {
 export function atualizarPerfilPastor(dados) {
   return requisicaoApi("/api/v1/me", { metodo: "PATCH", corpo: dados });
 }
+
+export function listarCategorias() {
+  return requisicaoApi("/api/v1/categorias");
+}
+
+export function obterTotaisAno(ano) {
+  return requisicaoApi(`/api/v1/relatorios/${encodeURIComponent(ano)}/totais`);
+}
+
+export function listarLancamentos(filtros = {}) {
+  const params = new URLSearchParams();
+  if (filtros.ano) params.set("ano", String(filtros.ano));
+  if (filtros.grupo) params.set("grupo", filtros.grupo);
+  if (filtros.mes) params.set("mes", String(filtros.mes));
+  if (filtros.categoria_codigo) params.set("categoria_codigo", filtros.categoria_codigo);
+  if (filtros.limite) params.set("limite", String(filtros.limite));
+  const qs = params.toString();
+  return requisicaoApi(`/api/v1/lancamentos${qs ? `?${qs}` : ""}`);
+}
+
+export function salvarLancamento(id, dados) {
+  return requisicaoApi(`/api/v1/lancamentos/${encodeURIComponent(id)}`, {
+    metodo: "PUT",
+    corpo: dados,
+  });
+}
+
+export function excluirLancamento(id) {
+  return requisicaoApi(`/api/v1/lancamentos/${encodeURIComponent(id)}`, {
+    metodo: "DELETE",
+  });
+}

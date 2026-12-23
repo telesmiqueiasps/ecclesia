@@ -44,6 +44,26 @@ const CAMINHOS_ICONES = {
     ["polyline", { points: "16 17 21 12 16 7" }],
     ["line", { x1: "21", y1: "12", x2: "9", y2: "12" }],
   ],
+  edit: [
+    ["path", { d: "M12 20h9" }],
+    ["path", { d: "M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" }],
+  ],
+  trash: [
+    ["polyline", { points: "3 6 5 6 21 6" }],
+    ["path", { d: "M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" }],
+    ["path", { d: "M10 11v6" }],
+    ["path", { d: "M14 11v6" }],
+  ],
+  close: [
+    ["line", { x1: "18", y1: "6", x2: "6", y2: "18" }],
+    ["line", { x1: "6", y1: "6", x2: "18", y2: "18" }],
+  ],
+  minus: [
+    ["line", { x1: "5", y1: "12", x2: "19", y2: "12" }],
+  ],
+  heart: [
+    ["path", { d: "M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" }],
+  ],
 };
 
 export function criarElemento(tag, atributos = {}, filhos = []) {
@@ -96,14 +116,35 @@ export function criarIcone(nome, classe = "icone") {
   return svg;
 }
 
-export function mostrarToast(mensagem, duracaoMs = 4000) {
+export function mostrarToast(mensagem, opcoes = {}) {
   const regiao = document.getElementById("toast-regiao");
   if (!regiao) return;
 
-  const toast = criarElemento("div", { className: "toast", textContent: mensagem });
+  const config = typeof opcoes === "number" ? { duracaoMs: opcoes } : opcoes;
+  const { duracaoMs = 4500, acaoRotulo = null, aoAcionar = null } = config;
+
+  const filhos = [criarElemento("span", { textContent: mensagem })];
+  let temporizador = null;
+
+  const toast = criarElemento("div", { className: "toast" }, filhos);
+
+  if (acaoRotulo && typeof aoAcionar === "function") {
+    const botaoAcao = criarElemento("button", {
+      type: "button",
+      className: "toast-acao",
+      textContent: acaoRotulo,
+      onClick: async () => {
+        if (temporizador) window.clearTimeout(temporizador);
+        toast.remove();
+        await aoAcionar();
+      },
+    });
+    toast.appendChild(botaoAcao);
+  }
+
   regiao.appendChild(toast);
 
-  window.setTimeout(() => {
+  temporizador = window.setTimeout(() => {
     toast.remove();
   }, duracaoMs);
 }
