@@ -54,8 +54,16 @@ export async function inicializarAutenticacao(aoMudarSessao) {
 
 export async function entrarComEmailSenha(email, senha) {
   const supabase = obterCliente();
-  const { data, error } = await supabase.auth.signInWithPassword({ email, senha });
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password: senha });
   if (error) {
+    const codigo = error.code || "";
+    const msg = (error.message || "").toLowerCase();
+    if (codigo === "email_not_confirmed" || msg.includes("email not confirmed")) {
+      throw new Error("E-mail ainda não confirmado. Ative a confirmação do usuário no Supabase.");
+    }
+    if (codigo === "email_provider_disabled" || msg.includes("provider is not enabled")) {
+      throw new Error("Login por e-mail está desativado nas configurações do Supabase.");
+    }
     throw new Error("E-mail ou senha inválidos.");
   }
   atualizarEstado({ sessao: data.session, modoRecuperacaoSenha: false });
