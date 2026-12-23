@@ -52,7 +52,7 @@ function tituloDaRota(rota) {
     "/secao/C": "Seção C · Assistência",
     "/secao/D": "Seção D · Proteção",
   };
-  return mapa[rota] || "Relatório Pastoral";
+  return mapa[rota] || "LAVRAMIN";
 }
 
 function grupoDaRota(rota) {
@@ -185,8 +185,13 @@ function renderizarShellAutenticado(raiz, rota) {
   const sidebar = criarElemento("aside", { className: "sidebar", "aria-label": "Navegação principal" }, [
     criarElemento("div", {}, [
       criarElemento("div", { className: "sidebar-marca" }, [
-        criarIcone("book"),
-        criarElemento("span", { className: "sidebar-marca-titulo", textContent: "Relatório Pastoral" }),
+        criarElemento("img", {
+          src: "/assets/logo.png",
+          alt: "",
+          className: "sidebar-logo",
+          "aria-hidden": "true",
+        }),
+        criarElemento("span", { className: "sidebar-marca-titulo", textContent: "LAVRAMIN" }),
       ]),
       criarElemento("nav", { className: "sidebar-nav" }, navLinks),
     ]),

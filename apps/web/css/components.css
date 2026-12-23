@@ -28,6 +28,14 @@
   color: var(--text-primary);
 }
 
+.sidebar-logo {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  flex-shrink: 0;
+  display: block;
+}
+
 .sidebar-marca-titulo {
   font-family: var(--fonte-titulo);
   font-size: 1.125rem;

@@ -20,15 +20,11 @@
   gap: var(--esp-5);
 }
 
-.login-emblema {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  background: var(--brand-soft);
-  color: var(--brand-primary);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+.login-logo {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  display: block;
 }
 
 .login-cabecalho {

@@ -1,11 +1,18 @@
 {
-  "name": "Relatório Pastoral",
-  "short_name": "Relatório",
-  "description": "Caderno pastoral anual para o Relatório do Ministro Presbiteriano.",
+  "name": "LAVRAMIN",
+  "short_name": "LAVRAMIN",
+  "description": "Acompanhamento anual e emissão do Relatório do Ministro Presbiteriano.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F7F8F5",
-  "theme_color": "#00331F",
+  "background_color": "#F9F8F6",
+  "theme_color": "#164232",
   "lang": "pt-BR",
-  "icons": []
+  "icons": [
+    {
+      "src": "/assets/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
 }

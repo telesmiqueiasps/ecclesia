@@ -4,7 +4,7 @@ import {
   entrarComEmailSenha,
   solicitarRecuperacaoSenha,
 } from "../auth.js";
-import { criarElemento, criarIcone } from "../components/ui.js";
+import { criarElemento } from "../components/ui.js";
 import { navegarPara } from "../router.js";
 import { obterEstado } from "../store.js";
 
@@ -24,7 +24,7 @@ export function renderizarLogin(container) {
         ? "Recuperar senha"
         : modo === "nova-senha"
           ? "Definir nova senha"
-          : "Relatório Pastoral";
+          : "LAVRAMIN";
 
     const subtituloTexto =
       modo === "recuperar"
@@ -34,7 +34,11 @@ export function renderizarLogin(container) {
           : "Acesso exclusivo para ministros convidados. Entre com seu e-mail e senha.";
 
     const cabecalho = criarElemento("div", { className: "login-cabecalho" }, [
-      criarElemento("div", { className: "login-emblema", "aria-hidden": "true" }, [criarIcone("book")]),
+      criarElemento("img", {
+        src: "/assets/logo.png",
+        alt: "LAVRAMIN",
+        className: "login-logo",
+      }),
       criarElemento("h1", { textContent: tituloTexto }),
       criarElemento("p", { className: "login-subtitulo", textContent: subtituloTexto }),
     ]);
@@ -271,8 +275,7 @@ export function renderizarLogin(container) {
 
     const rodape = criarElemento("p", {
       className: "login-rodape",
-      textContent:
-        "Cada ministro acessa somente os próprios dados. Novos cadastros são liberados por convite.",
+      textContent: "Desenvolvido por Teles · 2026",
     });
 
     const pagina = criarElemento("div", { className: "pagina-login" }, [cartao, rodape]);
