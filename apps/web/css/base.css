@@ -7,7 +7,7 @@
 html {
   font-size: 16px;
   -webkit-text-size-adjust: 100%;
-  overflow-x: hidden;
+  height: auto;
 }
 
 body {
@@ -18,8 +18,9 @@ body {
   color: var(--text-primary);
   background-color: var(--bg-canvas);
   min-height: 100dvh;
-  overflow-x: hidden;
-  overscroll-behavior-y: none;
+  height: auto;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   -webkit-tap-highlight-color: transparent;
   -webkit-font-smoothing: antialiased;
 }

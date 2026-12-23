@@ -39,7 +39,7 @@ const ROTAS_RELATORIO = new Set([
   "/secao/D",
 ]);
 
-const ROTAS_MAIS = new Set(["/doutrinacao", "/identificacao"]);
+const ROTAS_MAIS = new Set(["/identificacao"]);
 
 function tituloDaRota(rota) {
   const mapa = {
@@ -167,11 +167,6 @@ function abrirMenuMaisMobile() {
       ),
     ]),
     criarElemento("nav", { className: "sheet-menu" }, [
-      criarElemento(
-        "a",
-        { href: "#/doutrinacao", className: "sheet-menu-item", onClick: fechar },
-        [criarIcone("book"), "Doutrinação"]
-      ),
       criarElemento(
         "a",
         { href: "#/identificacao", className: "sheet-menu-item", onClick: fechar },
@@ -304,7 +299,7 @@ function renderizarShellAutenticado(raiz, rota) {
     ]),
   ]);
 
-  // Bottom Navigation Bar (5 itens: Início, Atos, Visitas, Relatório, Mais)
+  // Bottom Navigation Bar (Início, Atos, Doutrinação, Visitas, Relatório, Mais)
   const barraInferior = criarElemento(
     "nav",
     { className: "barra-inferior", "aria-label": "Navegação móvel" },
@@ -326,6 +321,15 @@ function renderizarShellAutenticado(raiz, rota) {
           "aria-current": rota === "/atos" || rota === "/atividades" ? "page" : undefined,
         },
         [criarIcone("activity"), criarElemento("span", { textContent: "Atos" })]
+      ),
+      criarElemento(
+        "a",
+        {
+          href: "#/doutrinacao",
+          className: "barra-inferior-item",
+          "aria-current": rota === "/doutrinacao" ? "page" : undefined,
+        },
+        [criarIcone("book"), criarElemento("span", { textContent: "Doutrinação" })]
       ),
       criarElemento(
         "a",

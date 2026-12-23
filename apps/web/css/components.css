@@ -2,6 +2,7 @@
 .shell {
   display: flex;
   min-height: 100dvh;
+  overflow-x: clip;
 }
 
 /* Sidebar clara no desktop (>= 1024px) */
@@ -210,11 +211,11 @@
   position: fixed;
   inset: auto 0 0 0;
   min-height: calc(var(--altura-barra-inferior) + env(safe-area-inset-bottom, 0px));
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding: 0 2px env(safe-area-inset-bottom, 0px) 2px;
   background: var(--bg-surface);
   border-top: 1px solid var(--border-subtle);
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   align-items: center;
   z-index: 30;
 }
@@ -226,13 +227,22 @@
   justify-content: center;
   gap: 3px;
   min-height: 48px;
-  font-size: 0.6875rem;
+  padding: 0 2px;
+  font-size: 0.625rem;
   font-weight: 500;
   color: var(--text-muted);
   text-decoration: none;
   background: transparent;
   border: 0;
   cursor: pointer;
+  min-width: 0;
+}
+
+.barra-inferior-item span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .barra-inferior-item:hover {
@@ -241,8 +251,8 @@
 }
 
 .barra-inferior-item .icone {
-  width: 20px;
-  height: 20px;
+  width: 19px;
+  height: 19px;
 }
 
 .barra-inferior-item[aria-current="page"] {
