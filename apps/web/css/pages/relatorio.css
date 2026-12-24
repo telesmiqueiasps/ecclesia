@@ -186,6 +186,26 @@
   width: 100%;
 }
 
+/* Barra paralela de 3 ações na tela Emitir Relatório (PDF) */
+.emitir-acoes-paralelas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 4px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--raio-controle);
+}
+
+.emitir-acoes-paralelas .btn {
+  min-height: 44px;
+  padding: 0 8px;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 @media (min-width: 768px) {
   .relatorio-acoes-rodape {
     align-items: flex-start;

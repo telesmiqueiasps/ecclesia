@@ -1,4 +1,4 @@
-const CACHE_NOME = "simpresb-shell-v18";
+const CACHE_NOME = "simpresb-shell-v19";
 
 const APP_SHELL = [
   "/",

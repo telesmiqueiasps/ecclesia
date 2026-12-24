@@ -126,12 +126,15 @@ export function renderizarEmitir(container) {
       criarElemento("header", { className: "pagina-cabecalho" }, [
         criarElemento("div", { className: "pagina-cabecalho-topo" }, [
           criarElemento("h1", { textContent: `Emitir Relatório ${anoSelecionado}` }),
-          criarElemento("span", { className: "status-dot-label" }, [
-            criarElemento("span", {
-              className: finalizado ? "status-dot concluido" : "status-dot ativo",
-              "aria-hidden": "true",
-            }),
-            statusLabel,
+          criarElemento("div", { className: "acoes-linha" }, [
+            criarElemento("span", { className: "status-dot-label" }, [
+              criarElemento("span", {
+                className: finalizado ? "status-dot concluido" : "status-dot ativo",
+                "aria-hidden": "true",
+              }),
+              statusLabel,
+            ]),
+            criarElemento("a", { href: "#/relatorio", className: "btn btn-texto", textContent: "Voltar" }),
           ]),
         ]),
         criarElemento("p", {
@@ -144,39 +147,36 @@ export function renderizarEmitir(container) {
     );
 
     container.appendChild(
-      criarElemento("section", { className: "cartao" }, [
-        criarElemento("div", { className: "acoes-linha" }, [
-          criarElemento("button", {
-            type: "button",
-            className: "btn btn-primario",
-            disabled: carregando || processando,
-            textContent: processando ? "Gerando PDF..." : "Baixar PDF",
-            onClick: () => abrirOuBaixarPdf({ previsualizar: false }),
-          }),
-          criarElemento("button", {
-            type: "button",
-            className: "btn btn-secundario",
-            disabled: carregando || processando,
-            textContent: "Pré-visualizar PDF",
-            onClick: () => abrirOuBaixarPdf({ previsualizar: true }),
-          }),
-          finalizado
-            ? criarElemento("button", {
-                type: "button",
-                className: "btn btn-secundario",
-                disabled: carregando || processando,
-                textContent: "Reabrir para edição",
-                onClick: acionarReabrir,
-              })
-            : criarElemento("button", {
-                type: "button",
-                className: "btn btn-secundario",
-                disabled: carregando || processando,
-                textContent: "Finalizar relatório",
-                onClick: acionarFinalizar,
-              }),
-          criarElemento("a", { href: "#/relatorio", className: "btn btn-texto", textContent: "Voltar" }),
-        ]),
+      criarElemento("div", { className: "emitir-acoes-paralelas", role: "group", "aria-label": "Ações do PDF" }, [
+        criarElemento("button", {
+          type: "button",
+          className: "btn btn-primario",
+          disabled: carregando || processando,
+          textContent: processando ? "Gerando..." : "Baixar PDF",
+          onClick: () => abrirOuBaixarPdf({ previsualizar: false }),
+        }),
+        criarElemento("button", {
+          type: "button",
+          className: "btn btn-secundario",
+          disabled: carregando || processando,
+          textContent: "Pré-visualizar",
+          onClick: () => abrirOuBaixarPdf({ previsualizar: true }),
+        }),
+        finalizado
+          ? criarElemento("button", {
+              type: "button",
+              className: "btn btn-secundario",
+              disabled: carregando || processando,
+              textContent: "Reabrir",
+              onClick: acionarReabrir,
+            })
+          : criarElemento("button", {
+              type: "button",
+              className: "btn btn-secundario",
+              disabled: carregando || processando,
+              textContent: "Finalizar",
+              onClick: acionarFinalizar,
+            }),
       ])
     );
 

@@ -201,14 +201,14 @@
   gap: var(--esp-6);
 }
 
-/* Barra inferior fixa (< 768px): Início · Registros · [+] · Relatório · Mais */
+/* Barra inferior fixa (< 768px) em verde institucional: Início · Registros · [+] · Relatório · Mais */
 .barra-inferior {
   position: fixed;
   inset: auto 0 0 0;
   min-height: calc(var(--altura-barra-inferior) + env(safe-area-inset-bottom, 0px));
   padding: 6px calc(4px + env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) calc(4px + env(safe-area-inset-left, 0px));
-  background: var(--bg-surface);
-  border-top: 1px solid var(--border-subtle);
+  background: var(--brand-primary);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: center;
@@ -222,11 +222,10 @@
   justify-content: center;
   gap: 3px;
   min-height: 48px;
-  min-width: 44px;
   padding: 0 2px;
   font-size: 0.6875rem;
   font-weight: 500;
-  color: var(--text-muted);
+  color: rgba(255, 255, 255, 0.72);
   text-decoration: none;
   background: transparent;
   border: 0;
@@ -243,7 +242,7 @@
 
 .barra-inferior-item:hover {
   text-decoration: none;
-  color: var(--text-primary);
+  color: #FFFFFF;
 }
 
 .barra-inferior-item .icone {
@@ -252,7 +251,8 @@
 }
 
 .barra-inferior-item[aria-current="page"] {
-  color: var(--brand-primary);
+  color: #FFFFFF;
+  font-weight: 600;
 }
 
 .barra-inferior-acao {
@@ -264,15 +264,15 @@
   margin: 0 auto;
   border-radius: 14px;
   border: 0;
-  background: var(--brand-primary);
-  color: var(--text-on-brand);
+  background: #FFFFFF;
+  color: var(--brand-primary);
   cursor: pointer;
-  transition: background-color 150ms ease;
+  transition: background-color 150ms ease, transform 120ms ease;
 }
 
 .barra-inferior-acao:hover,
 .barra-inferior-acao:active {
-  background: var(--brand-hover);
+  background: var(--brand-soft);
 }
 
 .barra-inferior-acao .icone {

@@ -193,15 +193,31 @@ function abrirMenuMaisMobile() {
     if (folha) folha.fechar();
   };
 
+  const abrirRotaDaFolha = (evento, destino) => {
+    evento.preventDefault();
+    if (folha) folha.fecharSemVoltar();
+    // Substitui o estado empilhado pela folha pela rota de destino sem disparar history.back()
+    window.history.replaceState(null, "", `#${destino}`);
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  };
+
   const itensMenu = [
     criarElemento(
       "a",
-      { href: "#/identificacao", className: "sheet-menu-item", onClick: fechar },
+      {
+        href: "#/identificacao",
+        className: "sheet-menu-item",
+        onClick: (e) => abrirRotaDaFolha(e, "/identificacao"),
+      },
       [criarIcone("user"), "Identificação"]
     ),
     criarElemento(
       "a",
-      { href: "#/configuracoes", className: "sheet-menu-item", onClick: fechar },
+      {
+        href: "#/configuracoes",
+        className: "sheet-menu-item",
+        onClick: (e) => abrirRotaDaFolha(e, "/configuracoes"),
+      },
       [criarIcone("settings"), "Configurações"]
     ),
   ];

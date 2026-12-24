@@ -174,5 +174,5 @@ export function abrirFolha({
     }
   });
 
-  return { fechar: () => fechar(false), overlay, painel };
+  return { fechar: () => fechar(false), fecharSemVoltar: () => fechar(true), overlay, painel };
 }
