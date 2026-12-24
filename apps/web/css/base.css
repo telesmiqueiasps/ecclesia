@@ -91,7 +91,7 @@ textarea {
 }
 
 /* Evita auto-zoom do iOS Safari ao focar campos em telas móveis */
-@media (max-width: 639px) {
+@media (max-width: 767px) {
   input,
   select,
   textarea {

@@ -1,3 +1,49 @@
+/* Controle segmentado mobile para Registros (Atos · Doutrinação · Visitas) */
+.controle-segmentado-registros {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--raio-controle);
+}
+
+.controle-segmentado-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 6px;
+  border-radius: 6px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  text-decoration: none;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.controle-segmentado-item:hover {
+  text-decoration: none;
+  color: var(--text-primary);
+}
+
+.controle-segmentado-item[aria-current="page"] {
+  background: var(--bg-surface);
+  color: var(--brand-primary);
+  box-shadow: 0 1px 2px rgba(24, 24, 27, 0.06);
+}
+
+@media (min-width: 768px) {
+  .controle-segmentado-registros {
+    display: none;
+  }
+}
+
 /* KPI cards na tela Início */
 .kpi-card {
   background: var(--bg-surface);
@@ -218,7 +264,7 @@
 }
 
 .historico-filtros select {
-  height: 36px;
+  min-height: 44px;
   padding: 0 var(--esp-3);
   border: 1px solid var(--border-default);
   border-radius: var(--raio-controle);

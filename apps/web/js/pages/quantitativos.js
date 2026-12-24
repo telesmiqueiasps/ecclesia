@@ -175,8 +175,35 @@ export function renderizarQuantitativos(container, grupo) {
     const { anoSelecionado } = obterEstado();
     const totalGrupo = totais?.totais_por_grupo?.[grupo] ?? 0;
 
-    // Cabeçalho editorial limpo (sem pills redundantes e sem botão duplicado)
-    container.appendChild(
+    // Controle segmentado mobile (< 768px): Atos · Doutrinação · Visitas
+    const segmentadoRegistros = criarElemento(
+      "nav",
+      { className: "controle-segmentado-registros", "aria-label": "Tipo de registro" },
+      [
+        criarElemento("a", {
+          href: "#/atos",
+          className: "controle-segmentado-item",
+          "aria-current": grupo === "atos" ? "page" : undefined,
+          textContent: "Atos",
+        }),
+        criarElemento("a", {
+          href: "#/doutrinacao",
+          className: "controle-segmentado-item",
+          "aria-current": grupo === "doutrinacao" ? "page" : undefined,
+          textContent: "Doutrinação",
+        }),
+        criarElemento("a", {
+          href: "#/visitas",
+          className: "controle-segmentado-item",
+          "aria-current": grupo === "visitas" ? "page" : undefined,
+          textContent: "Visitas",
+        }),
+      ]
+    );
+
+    // Cabeçalho editorial limpo (único título da página)
+    container.append(
+      segmentadoRegistros,
       criarElemento("header", { className: "pagina-cabecalho" }, [
         criarElemento("div", { className: "pagina-cabecalho-topo" }, [
           criarElemento("h1", { textContent: meta.titulo }),

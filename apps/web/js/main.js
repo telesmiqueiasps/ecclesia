@@ -39,6 +39,7 @@ const ROTAS_RELATORIO = new Set([
   "/secao/D",
 ]);
 
+const ROTAS_REGISTROS = new Set(["/registros", "/atividades", "/atos", "/doutrinacao", "/visitas"]);
 const ROTAS_MAIS = new Set(["/identificacao"]);
 
 function tituloDaRota(rota) {
@@ -170,12 +171,7 @@ function abrirMenuMaisMobile() {
       criarElemento(
         "a",
         { href: "#/identificacao", className: "sheet-menu-item", onClick: fechar },
-        [criarIcone("user"), "Identificação e Campo"]
-      ),
-      criarElemento(
-        "a",
-        { href: "#/emitir", className: "sheet-menu-item", onClick: fechar },
-        [criarIcone("file"), "Emitir Relatório (PDF)"]
+        [criarIcone("user"), "Identificação"]
       ),
       criarElemento(
         "button",
@@ -187,7 +183,7 @@ function abrirMenuMaisMobile() {
             await acionarLogoutSeguro();
           },
         },
-        [criarIcone("logout"), "Sair da conta"]
+        [criarIcone("logout"), "Sair"]
       ),
     ]),
   ]);
@@ -280,24 +276,30 @@ function renderizarShellAutenticado(raiz, rota) {
           aoSalvar: recarregarPaginaAtual,
         }),
     },
-    [criarIcone("plus"), criarElemento("span", { className: "btn-registrar-topo-texto", textContent: "Registrar" })]
+    [criarIcone("plus"), criarElemento("span", { textContent: "Registrar" })]
   );
 
   const topo = criarElemento("header", { className: "topo" }, [
-    criarElemento("div", { className: "topo-esquerda" }, [
-      criarElemento("span", { className: "topo-titulo", textContent: tituloDaRota(rota) }),
-    ]),
-    criarElemento("div", { className: "topo-direita" }, [
-      criarIndicadorStatus(estado),
-      criarElemento("div", { className: "seletor-ano" }, [
-        criarElemento("label", { for: "seletor-ano-topo", className: "sr-only", textContent: "Ano" }),
-        selectAno,
+    criarElemento("div", { className: "topo-interno" }, [
+      criarElemento("div", { className: "topo-esquerda" }, [
+        criarElemento("img", {
+          src: "/assets/marca/logo-horizontal.svg",
+          alt: "SIMPresb",
+          className: "topo-marca-mobile",
+        }),
+        criarIndicadorStatus(estado),
       ]),
-      botaoRegistrarTopo,
+      criarElemento("div", { className: "topo-direita" }, [
+        criarElemento("div", { className: "seletor-ano" }, [
+          criarElemento("label", { for: "seletor-ano-topo", className: "sr-only", textContent: "Ano" }),
+          selectAno,
+        ]),
+        botaoRegistrarTopo,
+      ]),
     ]),
   ]);
 
-  // Bottom Navigation Bar (Início, Atos, Doutrinação, Visitas, Relatório, Mais)
+  // Barra inferior fixa (< 768px): Início · Registros · [+] · Relatório · Mais
   const barraInferior = criarElemento(
     "nav",
     { className: "barra-inferior", "aria-label": "Navegação móvel" },
@@ -316,27 +318,23 @@ function renderizarShellAutenticado(raiz, rota) {
         {
           href: "#/atos",
           className: "barra-inferior-item",
-          "aria-current": rota === "/atos" || rota === "/atividades" ? "page" : undefined,
+          "aria-current": ROTAS_REGISTROS.has(rota) ? "page" : undefined,
         },
-        [criarIcone("activity"), criarElemento("span", { textContent: "Atos" })]
+        [criarIcone("activity"), criarElemento("span", { textContent: "Registros" })]
       ),
       criarElemento(
-        "a",
+        "button",
         {
-          href: "#/doutrinacao",
-          className: "barra-inferior-item",
-          "aria-current": rota === "/doutrinacao" ? "page" : undefined,
+          type: "button",
+          className: "barra-inferior-acao",
+          "aria-label": "Registrar lançamento",
+          onClick: () =>
+            abrirModalRegistroRapido({
+              grupoPadrao: grupoDaRota(obterRotaAtual()),
+              aoSalvar: recarregarPaginaAtual,
+            }),
         },
-        [criarIcone("book"), criarElemento("span", { textContent: "Doutrinação" })]
-      ),
-      criarElemento(
-        "a",
-        {
-          href: "#/visitas",
-          className: "barra-inferior-item",
-          "aria-current": rota === "/visitas" ? "page" : undefined,
-        },
-        [criarIcone("users"), criarElemento("span", { textContent: "Visitas" })]
+        [criarIcone("plus")]
       ),
       criarElemento(
         "a",
@@ -370,7 +368,7 @@ function renderizarShellAutenticado(raiz, rota) {
 function renderizarConteudo(container, rota) {
   if (rota === "/inicio" || rota === "/") {
     renderizarInicio(container);
-  } else if (rota === "/atos" || rota === "/atividades") {
+  } else if (rota === "/atos" || rota === "/atividades" || rota === "/registros") {
     renderizarQuantitativos(container, "atos");
   } else if (rota === "/doutrinacao") {
     renderizarQuantitativos(container, "doutrinacao");

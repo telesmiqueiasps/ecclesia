@@ -5,7 +5,7 @@
   overflow-x: clip;
 }
 
-/* Sidebar clara no desktop (>= 1024px) */
+/* Sidebar clara no tablet/desktop (>= 768px) */
 .sidebar {
   display: none;
   background: var(--bg-subtle);
@@ -38,15 +38,6 @@
   display: block;
 }
 
-.sidebar-marca-titulo {
-  font-family: var(--fonte-titulo);
-  font-size: 1.125rem;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  color: var(--text-primary);
-  white-space: nowrap;
-}
-
 .sidebar-nav {
   display: flex;
   flex-direction: column;
@@ -57,7 +48,7 @@
   display: flex;
   align-items: center;
   gap: var(--esp-3);
-  min-height: 40px;
+  min-height: 44px;
   padding: var(--esp-2) var(--esp-3);
   border-radius: var(--raio-controle);
   color: var(--text-secondary);
@@ -93,20 +84,29 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding-bottom: calc(var(--altura-barra-inferior) + env(safe-area-inset-bottom, 0px) + var(--esp-4));
+  padding-bottom: calc(var(--altura-barra-inferior) + env(safe-area-inset-bottom, 0px) + 28px);
 }
 
-/* Topbar minimalista (56px + safe-area iOS/Android) */
+/* Cabeçalho superior alinhado à largura do conteúdo (sem título repetido) */
 .topo {
   position: sticky;
   top: 0;
   z-index: 20;
-  min-height: calc(var(--altura-topo) + env(safe-area-inset-top, 0px));
-  padding: env(safe-area-inset-top, 0px) var(--esp-4) 0 var(--esp-4);
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
   background: rgba(249, 248, 246, 0.92);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--border-subtle);
+}
+
+.topo-interno {
+  width: 100%;
+  max-width: var(--largura-conteudo-max);
+  margin: 0 auto;
+  min-height: var(--altura-topo);
+  padding: 6px var(--esp-4);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -120,14 +120,10 @@
   min-width: 0;
 }
 
-.topo-titulo {
-  font-family: var(--fonte-titulo);
-  font-size: 1.125rem;
-  font-weight: 500;
-  color: var(--text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.topo-marca-mobile {
+  height: 24px;
+  width: auto;
+  display: block;
 }
 
 .topo-direita {
@@ -138,7 +134,7 @@
 }
 
 .seletor-ano select {
-  height: 36px;
+  min-height: 44px;
   padding: 0 var(--esp-3);
   border: 1px solid var(--border-default);
   border-radius: var(--raio-controle);
@@ -150,14 +146,14 @@
   cursor: pointer;
 }
 
+/* No celular (< 768px), o [+] central da barra inferior é o único botão de registrar */
 .btn-registrar-topo {
-  display: inline-flex;
+  display: none;
   align-items: center;
   justify-content: center;
   gap: var(--esp-2);
-  width: 36px;
-  height: 36px;
-  padding: 0;
+  min-height: 44px;
+  padding: 0 var(--esp-4);
   border-radius: var(--raio-controle);
   border: 0;
   background: var(--brand-primary);
@@ -172,19 +168,17 @@
   background: var(--brand-hover);
 }
 
-.btn-registrar-topo-texto {
-  display: none;
-}
-
-/* Status só aparece em erro ou conectando */
+/* Status só aparece em erro, offline ou pendências */
 .status-banner {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-height: 32px;
   padding: 4px 10px;
   border-radius: var(--raio-badge);
   font-size: 0.75rem;
   font-weight: 500;
+  white-space: nowrap;
 }
 
 .status-banner.conectando {
@@ -207,16 +201,16 @@
   gap: var(--esp-6);
 }
 
-/* Bottom Navigation Bar (Mobile e Tablet < 1024px) */
+/* Barra inferior fixa (< 768px): Início · Registros · [+] · Relatório · Mais */
 .barra-inferior {
   position: fixed;
   inset: auto 0 0 0;
   min-height: calc(var(--altura-barra-inferior) + env(safe-area-inset-bottom, 0px));
-  padding: 0 2px env(safe-area-inset-bottom, 0px) 2px;
+  padding: 6px calc(4px + env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) calc(4px + env(safe-area-inset-left, 0px));
   background: var(--bg-surface);
   border-top: 1px solid var(--border-subtle);
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: center;
   z-index: 30;
 }
@@ -228,8 +222,9 @@
   justify-content: center;
   gap: 3px;
   min-height: 48px;
+  min-width: 44px;
   padding: 0 2px;
-  font-size: 0.625rem;
+  font-size: 0.6875rem;
   font-weight: 500;
   color: var(--text-muted);
   text-decoration: none;
@@ -252,15 +247,40 @@
 }
 
 .barra-inferior-item .icone {
-  width: 19px;
-  height: 19px;
+  width: 20px;
+  height: 20px;
 }
 
 .barra-inferior-item[aria-current="page"] {
   color: var(--brand-primary);
 }
 
-/* Cabeçalho editorial de página (sem card) */
+.barra-inferior-acao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto;
+  border-radius: 14px;
+  border: 0;
+  background: var(--brand-primary);
+  color: var(--text-on-brand);
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.barra-inferior-acao:hover,
+.barra-inferior-acao:active {
+  background: var(--brand-hover);
+}
+
+.barra-inferior-acao .icone {
+  width: 22px;
+  height: 22px;
+}
+
+/* Cabeçalho editorial de página (único título da página) */
 .pagina-cabecalho {
   display: flex;
   flex-direction: column;
@@ -353,7 +373,7 @@
   flex-shrink: 0;
 }
 
-/* Botões e controles */
+/* Botões e controles (alvos >= 44px) */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -516,7 +536,7 @@
   color: #FFFFFF;
   border-radius: var(--raio-badge);
   padding: 4px 10px;
-  min-height: 32px;
+  min-height: 36px;
   font-size: 0.8125rem;
   font-weight: 500;
   cursor: pointer;
@@ -526,7 +546,7 @@
   background: rgba(255, 255, 255, 0.12);
 }
 
-/* Bottom Sheet / Modal */
+/* Folha inferior (mobile) / Diálogo (desktop) com safe-area */
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -541,11 +561,11 @@
 .modal-painel {
   width: 100%;
   max-width: 480px;
-  max-height: 90dvh;
+  max-height: calc(92dvh - env(safe-area-inset-top, 0px));
   overflow-y: auto;
   background: var(--bg-surface);
   border-radius: var(--raio-card) var(--raio-card) 0 0;
-  padding: var(--esp-3) var(--esp-5) calc(var(--esp-6) + env(safe-area-inset-bottom, 0px)) var(--esp-5);
+  padding: var(--esp-3) calc(var(--esp-5) + env(safe-area-inset-right, 0px)) calc(var(--esp-6) + env(safe-area-inset-bottom, 0px)) calc(var(--esp-5) + env(safe-area-inset-left, 0px));
   display: flex;
   flex-direction: column;
   gap: var(--esp-4);
@@ -601,19 +621,39 @@
   color: var(--status-danger);
 }
 
-/* Tablet (>= 640px) */
-@media (min-width: 640px) {
-  .grade-cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+/* Tablet e Desktop (>= 768px): barra lateral substitui a barra inferior */
+@media (min-width: 768px) {
+  .barra-inferior {
+    display: none;
+  }
+
+  .sidebar {
+    display: flex;
+  }
+
+  .topo-marca-mobile {
+    display: none;
   }
 
   .btn-registrar-topo {
-    width: auto;
-    padding: 0 var(--esp-3);
+    display: inline-flex;
   }
 
-  .btn-registrar-topo-texto {
-    display: inline;
+  .shell-corpo {
+    margin-left: var(--largura-sidebar);
+    padding-bottom: var(--esp-8);
+  }
+
+  .topo-interno {
+    padding: 6px var(--esp-6);
+  }
+
+  .conteudo-principal {
+    padding: var(--esp-8) var(--esp-6);
+  }
+
+  .grade-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .modal-overlay {
@@ -629,43 +669,15 @@
   .sheet-alca {
     display: none;
   }
-}
-
-/* Desktop (>= 1024px) */
-@media (min-width: 1024px) {
-  .barra-inferior {
-    display: none;
-  }
-
-  .sidebar {
-    display: flex;
-  }
-
-  .shell-corpo {
-    margin-left: var(--largura-sidebar);
-    padding-bottom: var(--esp-8);
-  }
-
-  .topo {
-    padding: 0 var(--esp-6);
-  }
-
-  .topo-titulo {
-    font-family: var(--fonte-ui);
-    font-size: 0.875rem;
-    font-weight: 500;
-    color: var(--text-secondary);
-  }
-
-  .conteudo-principal {
-    padding: var(--esp-8) var(--esp-6);
-  }
-
-  .grade-cards {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
 
   .toast-regiao {
     bottom: var(--esp-6);
+  }
+}
+
+/* Desktop amplo (>= 1024px) */
+@media (min-width: 1024px) {
+  .grade-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
