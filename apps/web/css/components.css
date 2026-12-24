@@ -87,7 +87,7 @@
   padding-bottom: calc(var(--altura-barra-inferior) + env(safe-area-inset-bottom, 0px) + 28px);
 }
 
-/* Cabeçalho superior alinhado à largura do conteúdo (sem título repetido) */
+/* Cabeçalho superior: verde institucional no mobile (< 768px), neutro no desktop (>= 768px) */
 .topo {
   position: sticky;
   top: 0;
@@ -95,10 +95,8 @@
   padding-top: env(safe-area-inset-top, 0px);
   padding-left: env(safe-area-inset-left, 0px);
   padding-right: env(safe-area-inset-right, 0px);
-  background: rgba(249, 248, 246, 0.92);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
-  border-bottom: 1px solid var(--border-subtle);
+  background: var(--brand-primary);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .topo-interno {
@@ -136,14 +134,19 @@
 .seletor-ano select {
   min-height: 44px;
   padding: 0 var(--esp-3);
-  border: 1px solid var(--border-default);
+  border: 1px solid rgba(255, 255, 255, 0.28);
   border-radius: var(--raio-controle);
-  background: var(--bg-surface);
+  background: rgba(255, 255, 255, 0.14);
   font-size: 0.875rem;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-  color: var(--text-primary);
+  color: #FFFFFF;
   cursor: pointer;
+}
+
+.seletor-ano select option {
+  background: var(--bg-surface);
+  color: var(--text-primary);
 }
 
 /* No celular (< 768px), o [+] central da barra inferior é o único botão de registrar */
@@ -699,6 +702,19 @@
 
   .sidebar {
     display: flex;
+  }
+
+  .topo {
+    background: rgba(249, 248, 246, 0.92);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .seletor-ano select {
+    border-color: var(--border-default);
+    background: var(--bg-surface);
+    color: var(--text-primary);
   }
 
   .topo-marca-mobile {

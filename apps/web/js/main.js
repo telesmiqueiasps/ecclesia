@@ -360,7 +360,7 @@ function renderizarShellAutenticado(raiz, rota) {
     criarElemento("div", { className: "topo-interno" }, [
       criarElemento("div", { className: "topo-esquerda" }, [
         criarElemento("img", {
-          src: "/assets/marca/logo-horizontal.svg",
+          src: "/assets/marca/logo-horizontal-negativo.svg",
           alt: "SIMPresb",
           className: "topo-marca-mobile",
         }),
@@ -488,7 +488,25 @@ async function iniciar() {
   if (!raiz) return;
 
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("/sw.js").catch(() => {});
+    const jaControlado = Boolean(navigator.serviceWorker.controller);
+    let recarregandoSw = false;
+
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (!jaControlado || recarregandoSw) return;
+      recarregandoSw = true;
+      window.location.reload();
+    });
+
+    navigator.serviceWorker
+      .register("/sw.js", { updateViaCache: "none" })
+      .then((reg) => {
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible" && navigator.onLine) {
+            reg.update().catch(() => {});
+          }
+        });
+      })
+      .catch(() => {});
   }
 
   window.addEventListener("beforeinstallprompt", (evento) => {
