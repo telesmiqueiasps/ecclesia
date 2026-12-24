@@ -1,11 +1,12 @@
-const CACHE_NOME = "simpresb-shell-v5";
+const CACHE_NOME = "simpresb-shell-v6";
 
 const APP_SHELL = [
   "/",
   "/index.html",
   "/manifest.webmanifest",
-  "/assets/logo-assinatura.svg",
   "/assets/marca/logo-horizontal.svg",
+  "/assets/marca/logo-vertical.svg",
+  "/assets/marca/logo-vertical-negativo.svg",
   "/assets/icons/favicon.svg",
   "/assets/icons/icon-192.png",
   "/css/tokens.css",

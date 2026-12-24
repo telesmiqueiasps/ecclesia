@@ -1,89 +1,66 @@
+/* Layout mobile-first: sem cartão, sobre fundo liso (--bg-canvas) */
 .pagina-login {
-  position: relative;
   min-height: 100dvh;
+  display: grid;
+  grid-template-columns: 1fr;
+  background: var(--bg-canvas);
+}
+
+/* Painel institucional esquerdo: visível apenas a partir de 1024px */
+.login-painel-marca {
+  display: none;
+  background: var(--brand-primary);
+  color: var(--text-on-brand);
+  padding: var(--esp-12);
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: var(--esp-6);
+}
+
+.login-logo-negativa {
+  width: 220px;
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+.login-marca-descricao {
+  font-size: 0.9375rem;
+  color: rgba(255, 255, 255, 0.86);
+  max-width: 340px;
+  line-height: 1.5;
+}
+
+.login-versiculo {
+  font-family: var(--fonte-titulo);
+  font-style: italic;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.92);
+  max-width: 400px;
+  margin-top: var(--esp-4);
+  padding-top: var(--esp-6);
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+/* Coluna do formulário */
+.login-coluna-form {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: var(--esp-6) var(--esp-4);
-  background: var(--bg-canvas);
-  overflow: hidden;
+  padding: calc(var(--esp-8) + env(safe-area-inset-top, 0px)) var(--esp-5) calc(var(--esp-6) + env(safe-area-inset-bottom, 0px)) var(--esp-5);
+  min-height: 100dvh;
 }
 
-/* Animação SVG sutil ao fundo (linhas suaves de lavoura, alinhadas à identidade LAVRAMIN) */
-.login-fundo-svg {
-  position: absolute;
-  inset: 0;
+.login-conteudo {
   width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 0;
-  color: var(--brand-primary);
-}
-
-.login-onda {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.1;
-  opacity: 0.07;
-}
-
-.login-onda-1 {
-  animation: lavra-brisa-1 16s ease-in-out infinite alternate;
-}
-
-.login-onda-2 {
-  opacity: 0.05;
-  animation: lavra-brisa-2 20s ease-in-out infinite alternate;
-}
-
-.login-onda-3 {
-  opacity: 0.08;
-  animation: lavra-brisa-1 24s ease-in-out infinite alternate-reverse;
-}
-
-@keyframes lavra-brisa-1 {
-  0% {
-    transform: translateY(0px) translateX(0px);
-  }
-  100% {
-    transform: translateY(-10px) translateX(14px);
-  }
-}
-
-@keyframes lavra-brisa-2 {
-  0% {
-    transform: translateY(0px) translateX(0px);
-  }
-  100% {
-    transform: translateY(8px) translateX(-12px);
-  }
-}
-
-.login-cartao {
-  position: relative;
-  z-index: 1;
-  width: 100%;
-  max-width: 400px;
-  background: var(--bg-surface);
-  border-radius: var(--raio-card);
-  border: 1px solid var(--border-subtle);
-  padding: var(--esp-8);
+  max-width: 380px;
   display: flex;
   flex-direction: column;
   gap: var(--esp-5);
-  animation: login-entrada 420ms ease-out both;
-}
-
-@keyframes login-entrada {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 
 .login-cabecalho {
@@ -94,26 +71,73 @@
   gap: var(--esp-2);
 }
 
-.login-logo {
-  width: 100%;
-  max-width: 280px;
+.login-logo-mobile {
+  width: 148px;
   height: auto;
   object-fit: contain;
   display: block;
   margin-bottom: var(--esp-1);
 }
 
+.login-nome-sistema {
+  font-size: 0.875rem; /* 14px (>= 13px) */
+  font-weight: 500;
+  color: var(--text-secondary);
+  line-height: 1.45;
+  max-width: 320px;
+}
+
+.login-titulo-modo {
+  font-family: var(--fonte-titulo);
+  font-size: 1.5rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  margin-top: var(--esp-1);
+}
+
 .login-subtitulo {
   color: var(--text-secondary);
   font-size: 0.875rem;
   line-height: 1.5;
-  max-width: 300px;
+  max-width: 320px;
 }
 
 .login-form {
   display: flex;
   flex-direction: column;
   gap: var(--esp-4);
+}
+
+/* Campo de senha com botão mostrar/ocultar (>= 44px) */
+.campo-senha-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.campo-senha-wrap input {
+  padding-right: 48px;
+}
+
+.btn-toggle-senha {
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 0;
+  border-radius: var(--raio-controle);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.btn-toggle-senha:hover {
+  color: var(--text-primary);
 }
 
 .login-acoes {
@@ -123,13 +147,43 @@
   margin-top: var(--esp-1);
 }
 
+.login-acoes .btn {
+  width: 100%;
+}
+
 .login-rodape {
-  position: relative;
-  z-index: 1;
-  margin-top: var(--esp-5);
+  margin-top: var(--esp-8);
   text-align: center;
   color: var(--text-muted);
   font-size: 0.75rem;
-  max-width: 360px;
   line-height: 1.5;
+}
+
+/* Desktop (>= 1024px): duas colunas */
+@media (min-width: 1024px) {
+  .pagina-login {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .login-painel-marca {
+    display: flex;
+  }
+
+  .login-logo-mobile,
+  .login-nome-sistema-mobile {
+    display: none;
+  }
+
+  .login-cabecalho {
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .login-subtitulo {
+    max-width: none;
+  }
+
+  .login-coluna-form {
+    padding: var(--esp-8);
+  }
 }

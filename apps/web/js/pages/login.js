@@ -1,67 +1,312 @@
-import { autenticacaoConfigurada, entrarComEmailSenha } from "../auth.js";
-import { criarElemento } from "../components/ui.js";
+import {
+  autenticacaoConfigurada,
+  definirNovaSenha,
+  entrarComEmailSenha,
+  solicitarRecuperacaoSenha,
+} from "../auth.js";
+import { criarElemento, criarIcone } from "../components/ui.js";
 import { navegarPara } from "../router.js";
+import { obterEstado } from "../store.js";
 
-const SVG_NS = "http://www.w3.org/2000/svg";
+const NOME_SISTEMA = "Sistema de Informações do Ministro Presbiteriano";
+const VERSICULO =
+  "“Dar-vos-ei pastores segundo o meu coração, que vos apascentem com conhecimento e com inteligência.” — Jeremias 3.15";
 
-function criarFundoAnimadoSvg() {
-  const svg = document.createElementNS(SVG_NS, "svg");
-  svg.setAttribute("class", "login-fundo-svg");
-  svg.setAttribute("viewBox", "0 0 1440 900");
-  svg.setAttribute("preserveAspectRatio", "xMidYMid slice");
-  svg.setAttribute("aria-hidden", "true");
+function criarCampoSenha({ id, rotulo, autocomplete, minlength = null, valorInicial = "" }) {
+  let visivel = false;
 
-  const curvas = [
-    ["login-onda login-onda-1", "M-120 680 C 260 560, 560 760, 960 640 C 1220 560, 1380 620, 1560 590"],
-    ["login-onda login-onda-2", "M-120 740 C 300 620, 620 820, 1020 700 C 1260 630, 1400 680, 1560 650"],
-    ["login-onda login-onda-3", "M-120 800 C 340 690, 680 860, 1080 760 C 1300 700, 1420 740, 1560 720"],
-    ["login-onda login-onda-2", "M-120 180 C 280 260, 640 110, 1060 200 C 1280 245, 1420 190, 1560 220"],
-  ];
+  const input = criarElemento("input", {
+    id,
+    type: "password",
+    autocomplete,
+    required: true,
+    minlength: minlength ? String(minlength) : undefined,
+    value: valorInicial,
+  });
 
-  for (const [classe, d] of curvas) {
-    const path = document.createElementNS(SVG_NS, "path");
-    path.setAttribute("class", classe);
-    path.setAttribute("d", d);
-    svg.appendChild(path);
-  }
-  return svg;
+  const botaoToggle = criarElemento(
+    "button",
+    {
+      type: "button",
+      className: "btn-toggle-senha",
+      "aria-label": "Mostrar senha",
+      "aria-pressed": "false",
+      onClick: () => {
+        visivel = !visivel;
+        input.type = visivel ? "text" : "password";
+        botaoToggle.setAttribute("aria-label", visivel ? "Ocultar senha" : "Mostrar senha");
+        botaoToggle.setAttribute("aria-pressed", visivel ? "true" : "false");
+        botaoToggle.replaceChildren(criarIcone(visivel ? "eyeOff" : "eye"));
+      },
+    },
+    [criarIcone("eye")]
+  );
+
+  const grupo = criarElemento("div", { className: "campo" }, [
+    criarElemento("label", { for: id, textContent: rotulo }),
+    criarElemento("div", { className: "campo-senha-wrap" }, [input, botaoToggle]),
+  ]);
+
+  return { grupo, input };
 }
 
 export function renderizarLogin(container) {
+  const estado = obterEstado();
+  let modo = estado.modoRecuperacaoSenha ? "nova-senha" : "entrar"; // 'entrar' | 'recuperar' | 'nova-senha'
   let mensagemErro = "";
+  let mensagemSucesso = "";
   let carregando = false;
+  let emailDigitado = "";
 
   function desenhar() {
     container.replaceChildren();
-
     const configurada = autenticacaoConfigurada();
+
+    // Coluna esquerda (desktop >= 1024px): verde-escuro + logo negativa grande + versículo
+    const painelMarca = criarElemento("aside", { className: "login-painel-marca", "aria-label": "SIMPresb" }, [
+      criarElemento("img", {
+        src: "/assets/marca/logo-vertical-negativo.svg",
+        alt: "SIMPresb",
+        className: "login-logo-negativa",
+      }),
+      criarElemento("p", { className: "login-marca-descricao", textContent: NOME_SISTEMA }),
+      criarElemento("blockquote", { className: "login-versiculo", textContent: VERSICULO }),
+    ]);
+
+    // Cabeçalho da coluna do formulário
+    const tituloModo =
+      modo === "recuperar"
+        ? "Recuperar senha"
+        : modo === "nova-senha"
+          ? "Definir nova senha"
+          : "Entrar";
+
+    const subtituloModo =
+      modo === "recuperar"
+        ? "Informe seu e-mail cadastrado para receber o link de redefinição."
+        : modo === "nova-senha"
+          ? "Escolha uma nova senha para continuar acessando sua conta."
+          : "Acesse seu acompanhamento anual com seu e-mail e senha.";
 
     const cabecalho = criarElemento("div", { className: "login-cabecalho" }, [
       criarElemento("img", {
-        src: "/assets/logo-assinatura.svg",
-        alt: "SIMPresb — Sistema de Informações do Ministro Presbiteriano",
-        className: "login-logo",
+        src: "/assets/marca/logo-vertical.svg",
+        alt: "SIMPresb",
+        className: "login-logo-mobile",
       }),
-      criarElemento("h1", { className: "sr-only", textContent: "SIMPresb" }),
       criarElemento("p", {
-        className: "login-subtitulo",
-        textContent: "Entre com seu e-mail e senha para acessar seu relatório anual.",
+        className: "login-nome-sistema login-nome-sistema-mobile",
+        textContent: NOME_SISTEMA,
       }),
+      criarElemento("h1", { className: "login-titulo-modo", textContent: tituloModo }),
+      criarElemento("p", { className: "login-subtitulo", textContent: subtituloModo }),
     ]);
 
-    const alertas = [];
+    const formulario = criarElemento("form", { className: "login-form", novalidate: true });
+
+    if (modo === "nova-senha") {
+      const campoNova = criarCampoSenha({
+        id: "login-nova-senha",
+        rotulo: "Nova senha",
+        autocomplete: "new-password",
+        minlength: 8,
+      });
+      const campoConfirmar = criarCampoSenha({
+        id: "login-confirmar-senha",
+        rotulo: "Confirmar nova senha",
+        autocomplete: "new-password",
+        minlength: 8,
+      });
+
+      formulario.append(
+        campoNova.grupo,
+        campoConfirmar.grupo,
+        criarElemento("div", { className: "login-acoes" }, [
+          criarElemento("button", {
+            type: "submit",
+            className: "btn btn-primario",
+            disabled: carregando || !configurada,
+            textContent: carregando ? "Salvando..." : "Salvar nova senha",
+          }),
+        ])
+      );
+
+      formulario.addEventListener("submit", async (evento) => {
+        evento.preventDefault();
+        mensagemErro = "";
+        mensagemSucesso = "";
+        const senha = campoNova.input.value;
+        const confirmacao = campoConfirmar.input.value;
+        if (senha.length < 8) {
+          mensagemErro = "A senha deve ter pelo menos 8 caracteres.";
+          desenhar();
+          return;
+        }
+        if (senha !== confirmacao) {
+          mensagemErro = "As senhas não conferem.";
+          desenhar();
+          return;
+        }
+
+        carregando = true;
+        desenhar();
+        try {
+          await definirNovaSenha(senha);
+          mensagemSucesso = "Senha atualizada com sucesso.";
+          navegarPara("/inicio");
+        } catch (erro) {
+          mensagemErro = erro.message;
+        } finally {
+          carregando = false;
+          desenhar();
+        }
+      });
+    } else if (modo === "recuperar") {
+      const inputEmail = criarElemento("input", {
+        id: "recuperar-email",
+        type: "email",
+        autocomplete: "email",
+        required: true,
+        value: emailDigitado,
+        placeholder: "pastor@exemplo.org.br",
+      });
+      inputEmail.addEventListener("input", () => {
+        emailDigitado = inputEmail.value;
+      });
+
+      formulario.append(
+        criarElemento("div", { className: "campo" }, [
+          criarElemento("label", { for: "recuperar-email", textContent: "E-mail" }),
+          inputEmail,
+        ]),
+        criarElemento("div", { className: "login-acoes" }, [
+          criarElemento("button", {
+            type: "submit",
+            className: "btn btn-primario",
+            disabled: carregando || !configurada,
+            textContent: carregando ? "Enviando..." : "Enviar link de recuperação",
+          }),
+          criarElemento("button", {
+            type: "button",
+            className: "btn btn-texto",
+            textContent: "Voltar para o login",
+            onClick: () => {
+              modo = "entrar";
+              mensagemErro = "";
+              mensagemSucesso = "";
+              desenhar();
+            },
+          }),
+        ])
+      );
+
+      formulario.addEventListener("submit", async (evento) => {
+        evento.preventDefault();
+        mensagemErro = "";
+        mensagemSucesso = "";
+        const email = inputEmail.value.trim();
+        if (!email) {
+          mensagemErro = "Informe seu e-mail.";
+          desenhar();
+          return;
+        }
+        carregando = true;
+        desenhar();
+        try {
+          await solicitarRecuperacaoSenha(email);
+          mensagemSucesso = "Se o e-mail estiver cadastrado, enviaremos o link para redefinir sua senha.";
+        } catch (erro) {
+          mensagemErro = erro.message;
+        } finally {
+          carregando = false;
+          desenhar();
+        }
+      });
+    } else {
+      const inputEmail = criarElemento("input", {
+        id: "login-email",
+        type: "email",
+        autocomplete: "email",
+        required: true,
+        value: emailDigitado,
+        placeholder: "pastor@exemplo.org.br",
+      });
+      inputEmail.addEventListener("input", () => {
+        emailDigitado = inputEmail.value;
+      });
+
+      const campoSenha = criarCampoSenha({
+        id: "login-senha",
+        rotulo: "Senha",
+        autocomplete: "current-password",
+      });
+
+      formulario.append(
+        criarElemento("div", { className: "campo" }, [
+          criarElemento("label", { for: "login-email", textContent: "E-mail" }),
+          inputEmail,
+        ]),
+        campoSenha.grupo,
+        criarElemento("div", { className: "login-acoes" }, [
+          criarElemento("button", {
+            type: "submit",
+            className: "btn btn-primario",
+            disabled: carregando || !configurada,
+            textContent: carregando ? "Entrando..." : "Entrar",
+          }),
+          criarElemento("button", {
+            type: "button",
+            className: "btn btn-texto",
+            textContent: "Esqueci minha senha",
+            onClick: () => {
+              modo = "recuperar";
+              mensagemErro = "";
+              mensagemSucesso = "";
+              desenhar();
+            },
+          }),
+        ])
+      );
+
+      formulario.addEventListener("submit", async (evento) => {
+        evento.preventDefault();
+        mensagemErro = "";
+        mensagemSucesso = "";
+        const email = inputEmail.value.trim();
+        const senha = campoSenha.input.value;
+        if (!email || !senha) {
+          mensagemErro = "Preencha o e-mail e a senha.";
+          desenhar();
+          return;
+        }
+        carregando = true;
+        desenhar();
+        try {
+          await entrarComEmailSenha(email, senha);
+          navegarPara("/inicio");
+        } catch (erro) {
+          mensagemErro = erro.message;
+        } finally {
+          carregando = false;
+          desenhar();
+        }
+      });
+    }
+
+    // Avisos e erros claros abaixo do formulário
+    const mensagensAbaixo = [];
     if (!configurada) {
-      alertas.push(
+      mensagensAbaixo.push(
         criarElemento("div", {
           className: "alerta alerta-info",
           role: "status",
           textContent:
-            "Configuração pendente: defina SUPABASE_URL e SUPABASE_ANON_KEY em apps/web/js/config.js (ou nas variáveis do Netlify).",
+            "Configuração pendente: defina SUPABASE_URL e SUPABASE_ANON_KEY nas variáveis do ambiente.",
         })
       );
     }
     if (mensagemErro) {
-      alertas.push(
+      mensagensAbaixo.push(
         criarElemento("div", {
           className: "alerta alerta-erro",
           role: "alert",
@@ -69,79 +314,29 @@ export function renderizarLogin(container) {
         })
       );
     }
+    if (mensagemSucesso) {
+      mensagensAbaixo.push(
+        criarElemento("div", {
+          className: "alerta alerta-sucesso",
+          role: "status",
+          textContent: mensagemSucesso,
+        })
+      );
+    }
 
-    const inputEmail = criarElemento("input", {
-      id: "login-email",
-      type: "email",
-      autocomplete: "email",
-      required: true,
-      placeholder: "pastor@exemplo.org.br",
-    });
-    const inputSenha = criarElemento("input", {
-      id: "login-senha",
-      type: "password",
-      autocomplete: "current-password",
-      required: true,
-    });
-
-    const formulario = criarElemento("form", { className: "login-form", novalidate: true }, [
-      criarElemento("div", { className: "campo" }, [
-        criarElemento("label", { for: "login-email", textContent: "E-mail" }),
-        inputEmail,
-      ]),
-      criarElemento("div", { className: "campo" }, [
-        criarElemento("label", { for: "login-senha", textContent: "Senha" }),
-        inputSenha,
-      ]),
-      criarElemento("div", { className: "login-acoes" }, [
-        criarElemento("button", {
-          type: "submit",
-          className: "btn btn-primario",
-          disabled: carregando || !configurada,
-          textContent: carregando ? "Entrando..." : "Entrar",
-        }),
-      ]),
-    ]);
-
-    formulario.addEventListener("submit", async (evento) => {
-      evento.preventDefault();
-      mensagemErro = "";
-      const email = inputEmail.value.trim();
-      const senha = inputSenha.value;
-      if (!email || !senha) {
-        mensagemErro = "Preencha o e-mail e a senha.";
-        desenhar();
-        return;
-      }
-      carregando = true;
-      desenhar();
-      try {
-        await entrarComEmailSenha(email, senha);
-        navegarPara("/inicio");
-      } catch (erro) {
-        mensagemErro = erro.message;
-      } finally {
-        carregando = false;
-        desenhar();
-      }
-    });
-
-    const cartao = criarElemento("main", { id: "conteudo-principal", className: "login-cartao" }, [
+    const conteudo = criarElemento("main", { id: "conteudo-principal", className: "login-conteudo" }, [
       cabecalho,
-      ...alertas,
       formulario,
+      ...mensagensAbaixo,
     ]);
 
-    const rodape = criarElemento("p", {
+    const rodape = criarElemento("footer", {
       className: "login-rodape",
       textContent: "Desenvolvido por Teles · 2026",
     });
 
-    const pagina = criarElemento("div", { className: "pagina-login" }, [
-      criarFundoAnimadoSvg(),
-      cartao,
-      rodape,
-    ]);
+    const colunaForm = criarElemento("div", { className: "login-coluna-form" }, [conteudo, rodape]);
+    const pagina = criarElemento("div", { className: "pagina-login" }, [painelMarca, colunaForm]);
     container.appendChild(pagina);
   }
 
