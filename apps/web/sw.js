@@ -1,4 +1,4 @@
-const CACHE_NOME = "simpresb-shell-v13";
+const CACHE_NOME = "simpresb-shell-v15";
 
 const APP_SHELL = [
   "/",
@@ -86,7 +86,23 @@ self.addEventListener("fetch", (evento) => {
     return;
   }
 
-  // App shell estático: stale-while-revalidate (abre instantâneo offline e atualiza em segundo plano)
+  // JS e CSS: network-first com fallback para cache (evita versão antiga após deploy e mantém 100% offline)
+  if (url.pathname.endsWith(".js") || url.pathname.endsWith(".css")) {
+    evento.respondWith(
+      fetch(request)
+        .then((resposta) => {
+          if (resposta && resposta.ok) {
+            const copia = resposta.clone();
+            caches.open(CACHE_NOME).then((cache) => cache.put(request, copia));
+          }
+          return resposta;
+        })
+        .catch(() => caches.match(request))
+    );
+    return;
+  }
+
+  // Imagens e ícones estáticos: cache-first com atualização em segundo plano
   evento.respondWith(
     caches.match(request).then((emCache) => {
       const buscaRede = fetch(request)

@@ -88,6 +88,9 @@ export async function solicitarRecuperacaoSenha(email) {
   const redirectTo = `${window.location.origin}/`;
   const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
   if (error) {
+    if (error.status === 429 || error.code === "over_email_send_rate_limit") {
+      throw new Error("Limite temporário de envio de e-mails atingido. Aguarde alguns minutos e tente novamente.");
+    }
     throw new Error("Não foi possível enviar o e-mail de recuperação. Tente novamente.");
   }
 }
