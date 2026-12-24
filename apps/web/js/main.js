@@ -8,6 +8,7 @@ import {
   limparDadosLocais,
   sincronizarFila,
 } from "./offline.js";
+import { renderizarConfiguracoes } from "./pages/configuracoes.js";
 import { renderizarEmitir } from "./pages/emitir.js";
 import { renderizarIdentificacao } from "./pages/identificacao.js";
 import { renderizarInicio } from "./pages/inicio.js";
@@ -27,6 +28,7 @@ const ITENS_SIDEBAR = [
   { rota: "/visitas", rotulo: "Visitas", icone: "users" },
   { rota: "/relatorio", rotulo: "Relatório", icone: "file" },
   { rota: "/identificacao", rotulo: "Identificação", icone: "user" },
+  { rota: "/configuracoes", rotulo: "Configurações", icone: "settings" },
 ];
 
 const ROTAS_RELATORIO = new Set([
@@ -41,7 +43,7 @@ const ROTAS_RELATORIO = new Set([
 ]);
 
 const ROTAS_REGISTROS = new Set(["/registros", "/atividades", "/atos", "/doutrinacao", "/visitas"]);
-const ROTAS_MAIS = new Set(["/identificacao"]);
+const ROTAS_MAIS = new Set(["/identificacao", "/configuracoes"]);
 
 const CHAVE_DICA_IOS = "simpresb_dica_ios_dispensada";
 let promptInstalacaoAndroid = null;
@@ -196,6 +198,11 @@ function abrirMenuMaisMobile() {
       "a",
       { href: "#/identificacao", className: "sheet-menu-item", onClick: fechar },
       [criarIcone("user"), "Identificação"]
+    ),
+    criarElemento(
+      "a",
+      { href: "#/configuracoes", className: "sheet-menu-item", onClick: fechar },
+      [criarIcone("settings"), "Configurações"]
     ),
   ];
 
@@ -437,6 +444,8 @@ function renderizarConteudo(container, rota) {
     renderizarRelatorioHub(container);
   } else if (rota === "/identificacao") {
     renderizarIdentificacao(container);
+  } else if (rota === "/configuracoes") {
+    renderizarConfiguracoes(container);
   } else if (rota === "/ministerio") {
     renderizarMinisterio(container);
   } else if (rota === "/outras") {

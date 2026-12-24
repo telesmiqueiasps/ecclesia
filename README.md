@@ -1,12 +1,22 @@
-# Relatório Pastoral
+# SIMPresb — Sistema de Informações do Ministro Presbiteriano
 
-Sistema web para o pastor da Igreja Presbiteriana do Brasil (IPB) registrar ao longo do ano os dados do **Relatório do Ministro Presbiteriano** e emitir o PDF no formato oficial (CSM/IPB 2022 v2.0).
+Sistema web instalável (PWA) para o ministro da Igreja Presbiteriana do Brasil (IPB) registrar ao longo do ano os dados do **Relatório do Ministro Presbiteriano** — mesmo sem conexão à internet — e emitir o PDF completo no formato oficial (**CSM/IPB 2022 v2.0**).
 
-## Estrutura do monorepo
+## Stack e arquitetura
 
-- `apps/api`: API em Python 3.12, FastAPI, SQLAlchemy 2 async, Alembic e WeasyPrint (deploy no Render via Docker).
-- `apps/web`: Front-end responsivo em HTML, CSS e JavaScript (ES Modules), sem framework (deploy no Netlify).
-- `scripts/build-web-config.mjs`: Gera `apps/web/js/config.js` a partir das variáveis de ambiente configuradas no Netlify.
+| Camada | Tecnologia | Hospedagem |
+|---|---|---|
+| Front-end (PWA) | HTML, CSS e JavaScript (ES Modules), sem framework | Netlify |
+| API | Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2 async, asyncpg, Alembic | Render (Docker) |
+| Banco e Auth | PostgreSQL (RLS ativado) e Supabase Auth (JWT via JWKS) | Supabase |
+| PDF | Jinja2 + WeasyPrint (A4) | dentro da API |
+
+### Estrutura do monorepo
+- `apps/api`: API FastAPI em camadas (`routers → services → models`), migrations Alembic, template oficial A4 (`app/templates/relatorio/`) e testes `pytest`.
+- `apps/web`: Front-end responsivo (Android, iOS e desktop), Service Worker (`sw.js`) com cache do app shell, fila offline em IndexedDB (`js/offline.js`) e identidade visual `SIMPresb`.
+- `scripts/build-web-config.mjs`: Gera `apps/web/js/config.js` a partir das variáveis de ambiente do Netlify.
+
+---
 
 ## Desenvolvimento local
 
@@ -19,45 +29,62 @@ python -m venv .venv
 pip install -r requirements-dev.txt
 ```
 
-Copie `.env.example` na raiz para `apps/api/.env` e preencha `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_JWKS_URL` e `CORS_ORIGINS`.
+Copie `.env.example` para `apps/api/.env` e preencha `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_JWKS_URL` e `CORS_ORIGINS`.
 
-Aplicar migrations no banco:
-
+Aplicar migrations:
 ```powershell
 alembic upgrade head
 ```
 
 Subir a API:
-
 ```powershell
 uvicorn app.main:app --reload --port 8000
 ```
 
-Rodar testes:
-
+Rodar a suíte de testes:
 ```powershell
-pytest
+pytest -v
 ```
 
-### 2. Web (`apps/web`)
+### 2. Front-end (`apps/web`)
 
-Edite `apps/web/js/config.js` (veja `apps/web/js/config.example.js`) com `API_URL`, `SUPABASE_URL` e `SUPABASE_ANON_KEY`, e sirva a pasta estaticamente:
+Preencha `apps/web/js/config.js` (referência em `apps/web/js/config.example.js`) e sirva a pasta:
 
 ```powershell
 python -m http.server 8080 -d apps/web
 ```
 
-Acesse `http://localhost:8080`.
+---
 
-## Deploy (Fase 1)
+## Deploy em produção
 
-1. **Supabase**:
-   - Crie o projeto e habilite autenticação por e-mail/senha (desative cadastro público; use convites pelo painel).
-   - Rode `alembic upgrade head` apontando `DATABASE_URL` para o **Session Pooler** (porta `5432`, driver `postgresql+asyncpg://`).
-   - A migration inicial já ativa **RLS** em todas as tabelas sem políticas públicas, bloqueando acesso direto pela chave `anon`.
-2. **Render (`render.yaml`)**:
-   - Conecte o repositório e configure `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_JWKS_URL`, `CORS_ORIGINS` (domínio do Netlify) e `TZ=America/Sao_Paulo`.
-   - Verifique `GET /api/v1/health`.
-3. **Netlify (`netlify.toml`)**:
-   - Conecte o repositório e defina as variáveis de ambiente `API_URL`, `SUPABASE_URL` e `SUPABASE_ANON_KEY`.
-   - No Supabase Auth, adicione a URL do Netlify em **Site URL** e **Redirect URLs**.
+### 1. Supabase (Banco e Autenticação)
+1. **Migrations:** execute `alembic upgrade head` apontando `DATABASE_URL` para o **Pooler** do Supabase com driver `postgresql+asyncpg://`.
+   - `0001_estrutura_inicial`: cria todas as tabelas e ativa **RLS** em todas elas (sem políticas públicas, bloqueando acesso direto via chave `anon`).
+   - `0002_seed_categorias`: popula as 18 categorias oficiais (Atos Pastorais, Doutrinação e Visitas).
+2. **Acesso restrito:** em **Authentication → Sign In / Providers**, mantenha **Email** ativo e desmarque **Allow new users to sign up**. Cadastre novos ministros em **Authentication → Users → Add user → Create new user** (com **Auto Confirm User** marcado).
+3. **URLs de retorno:** em **Authentication → URL Configuration**, configure **Site URL** (`https://SEU-SITE.netlify.app`) e **Redirect URLs** (`https://SEU-SITE.netlify.app/**`).
+4. **SMTP (opcional):** em **Project Settings → Authentication → SMTP Settings**, configure Custom SMTP (ex.: Gmail com Senha de App ou Brevo) para liberar envios de recuperação de senha sem o limite de 2 e-mails/hora do plano gratuito.
+
+### 2. Render (`render.yaml`)
+Configure em **Environment → Environment Variables**:
+- `DATABASE_URL`: `postgresql+asyncpg://...`
+- `SUPABASE_URL`: `https://SEU_PROJETO.supabase.co`
+- `SUPABASE_JWKS_URL`: `https://SEU_PROJETO.supabase.co/auth/v1/.well-known/jwks.json`
+- `SUPABASE_SERVICE_ROLE_KEY`: *(opcional, recomendada para que **Excluir minha conta** remova também o usuário do Supabase Auth; **nunca** expor no front)*
+- `CORS_ORIGINS`: `https://SEU-SITE.netlify.app` *(sem barra no final)*
+- `TZ`: `America/Sao_Paulo`
+
+### 3. Netlify (`netlify.toml`)
+Configure em **Site configuration → Environment variables**:
+- `API_URL`: `https://SEU-SERVICO.onrender.com`
+- `SUPABASE_URL`: `https://SEU_PROJETO.supabase.co`
+- `SUPABASE_ANON_KEY`: chave pública `anon` do Supabase.
+
+---
+
+## Operação, backup e LGPD
+
+- **Manter o Supabase ativo no plano gratuito:** configure um agendamento gratuito no [cron-job.org](https://cron-job.org) (ex.: toda segunda e quinta às 09h) chamando `GET https://SEU-SERVICO.onrender.com/api/v1/health/db` (executa apenas `SELECT 1`, sem expor dados).
+- **Backup pessoal e LGPD:** na tela **Identificação → Dados e Privacidade (LGPD)**, cada ministro pode baixar um arquivo JSON completo (`simpresb-backup-YYYY-MM-DD.json`) com todos os seus relatórios, lançamentos, anotações e emissões, ou excluir permanentemente sua conta e todos os dados associados.
+- **Privacidade:** toda consulta da API filtra estritamente por `pastor_id` extraído do JWT validado via JWKS; aconselhamentos e visitas registram somente quantidades.

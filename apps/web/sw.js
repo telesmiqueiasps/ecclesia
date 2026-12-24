@@ -1,4 +1,4 @@
-const CACHE_NOME = "simpresb-shell-v15";
+const CACHE_NOME = "simpresb-shell-v17";
 
 const APP_SHELL = [
   "/",
@@ -32,6 +32,7 @@ const APP_SHELL = [
   "/js/pages/quantitativos.js",
   "/js/pages/relatorio.js",
   "/js/pages/identificacao.js",
+  "/js/pages/configuracoes.js",
   "/js/pages/secao.js",
   "/js/pages/ministerio.js",
   "/js/pages/outras.js",

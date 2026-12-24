@@ -76,6 +76,25 @@ export function atualizarPerfilPastor(dados) {
   return requisicaoApi("/api/v1/me", { metodo: "PATCH", corpo: dados });
 }
 
+export async function exportarMeusDadosBlob() {
+  const token = await obterTokenAcesso();
+  if (!token) {
+    throw new ApiError("Sessão não encontrada. Faça login novamente.", 401, "nao_autorizado");
+  }
+  const resposta = await fetch(montarUrl("/api/v1/me/exportar"), {
+    method: "GET",
+    headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+  });
+  if (!resposta.ok) {
+    throw new ApiError("Não foi possível exportar seus dados.", resposta.status, "erro_exportacao");
+  }
+  return await resposta.blob();
+}
+
+export function excluirMinhaConta() {
+  return requisicaoApi("/api/v1/me", { metodo: "DELETE" });
+}
+
 export function listarCategorias() {
   return requisicaoApi("/api/v1/categorias");
 }

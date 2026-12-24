@@ -429,6 +429,26 @@
   background: var(--brand-soft);
 }
 
+.btn-perigo {
+  background: var(--bg-surface);
+  color: var(--status-danger);
+  border-color: rgba(185, 28, 28, 0.35);
+}
+
+.btn-perigo:hover:not(:disabled) {
+  background: var(--status-danger-soft);
+  border-color: var(--status-danger);
+}
+
+.btn-perigo-solido {
+  background: var(--status-danger);
+  color: #FFFFFF;
+}
+
+.btn-perigo-solido:hover:not(:disabled) {
+  background: #991B1B;
+}
+
 .campo {
   display: flex;
   flex-direction: column;
