@@ -101,153 +101,111 @@
   }
 }
 
-/* Grid de categorias quantitativas:
-   Mobile (< 640px): lista vertical compacta (1 linha por categoria)
-   Tablet (640-1023px): 2 colunas
-   Desktop (>= 1024px): 3 colunas */
-.grade-contadores {
-  display: flex;
-  flex-direction: column;
+/* Lista de categorias em um único bloco com divisórias (mobile e desktop) */
+.lista-categorias-bloco {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--raio-card);
   overflow: hidden;
 }
 
-.cartao-contagem {
+.linha-categoria {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--esp-3);
   padding: var(--esp-3) var(--esp-4);
-  background: var(--bg-surface);
   border-bottom: 1px solid var(--border-subtle);
-  transition: background-color 150ms ease, border-color 150ms ease;
+  transition: background-color 150ms ease;
 }
 
-.cartao-contagem:last-child {
+.linha-categoria:last-child {
   border-bottom: 0;
 }
 
-.cartao-contagem.selecionado {
+.linha-categoria.selecionado {
   background: var(--brand-soft);
 }
 
-.cartao-contagem-corpo {
+.linha-categoria-nome-btn {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
   flex: 1;
   min-width: 0;
+  min-height: 44px;
   background: transparent;
   border: 0;
-  padding: 0;
+  padding: 2px 0;
   text-align: left;
   cursor: pointer;
 }
 
-.cartao-contagem-rotulo {
+.linha-categoria-rotulo {
   font-weight: 500;
   color: var(--text-primary);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   line-height: 1.35;
   overflow-wrap: break-word;
 }
 
-.cartao-contagem-numero {
-  font-family: var(--fonte-ui);
-  font-size: 1.375rem;
+.linha-categoria.selecionado .linha-categoria-rotulo {
+  color: var(--brand-primary);
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-primary);
-  line-height: 1.15;
 }
 
-.btn-mais-um {
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0 var(--esp-3);
-  border-radius: var(--raio-controle);
-  border: 1px solid var(--border-default);
-  background: var(--bg-subtle);
-  color: var(--text-primary);
+.linha-categoria-dica {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.linha-categoria-direita {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-3);
+  flex-shrink: 0;
+}
+
+.linha-categoria-numero {
+  font-family: var(--fonte-ui);
+  font-size: 1.25rem;
   font-weight: 600;
-  font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  min-width: 28px;
+  text-align: right;
+}
+
+/* Botão quadrado '+' verde (44px) */
+.btn-mais-quadrado {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--raio-controle);
+  border: 0;
+  background: var(--brand-primary);
+  color: var(--text-on-brand);
   flex-shrink: 0;
   cursor: pointer;
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  transition: background-color 150ms ease, opacity 150ms ease;
 }
 
-.btn-mais-um:hover:not(:disabled),
-.btn-mais-um:active:not(:disabled) {
-  background: var(--brand-primary);
-  border-color: var(--brand-primary);
-  color: var(--text-on-brand);
+.btn-mais-quadrado:hover:not(:disabled),
+.btn-mais-quadrado:active:not(:disabled) {
+  background: var(--brand-hover);
 }
 
-.btn-mais-um:disabled {
-  opacity: 0.55;
+.btn-mais-quadrado:disabled {
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
-@media (min-width: 640px) {
-  .grade-contadores {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--esp-3);
-    background: transparent;
-    border: 0;
-    border-radius: 0;
-    overflow: visible;
-  }
-
-  .cartao-contagem {
-    flex-direction: column;
-    align-items: stretch;
-    justify-content: space-between;
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--raio-card);
-    padding: var(--esp-4);
-    gap: var(--esp-4);
-  }
-
-  .cartao-contagem:last-child {
-    border-bottom: 1px solid var(--border-subtle);
-  }
-
-  .cartao-contagem:hover {
-    border-color: var(--border-default);
-  }
-
-  .cartao-contagem.selecionado {
-    border-color: var(--brand-primary);
-    background: var(--brand-soft);
-  }
-
-  .cartao-contagem-rodape {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: var(--esp-2);
-  }
-
-  .cartao-contagem-numero {
-    font-size: 1.75rem;
-  }
-
-  .btn-mais-um {
-    min-height: 36px;
-  }
-}
-
-@media (min-width: 1024px) {
-  .grade-contadores {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-/* Lista contínua com divisores 1px (sem cards dentro de cards) */
+/* Histórico agrupado por mês */
 .historico-cabecalho {
   display: flex;
   flex-wrap: wrap;
@@ -272,6 +230,39 @@
   font-size: 0.875rem;
 }
 
+.grupo-mes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+}
+
+.grupo-mes + .grupo-mes {
+  margin-top: var(--esp-4);
+  padding-top: var(--esp-4);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.grupo-mes-cabecalho {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--esp-2);
+}
+
+.grupo-mes-titulo {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.grupo-mes-total {
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
 .lista-historico {
   list-style: none;
   margin: 0;
@@ -289,11 +280,25 @@
 
 .item-historico:first-child {
   border-top: 0;
-  padding-top: 0;
+  padding-top: 4px;
 }
 
 .item-historico:last-child {
   padding-bottom: 0;
+}
+
+.item-historico-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3);
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
 }
 
 .item-historico-info {
@@ -323,11 +328,21 @@
   word-break: break-word;
 }
 
-.item-historico-acoes {
-  display: inline-flex;
+.item-historico-acoes-desktop {
+  display: none;
   align-items: center;
   gap: var(--esp-1);
   flex-shrink: 0;
+}
+
+@media (min-width: 768px) {
+  .item-historico-trigger {
+    cursor: default;
+  }
+
+  .item-historico-acoes-desktop {
+    display: inline-flex;
+  }
 }
 
 .badge-qtd {
@@ -343,15 +358,15 @@
   font-size: 0.8125rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  margin-right: var(--esp-1);
+  flex-shrink: 0;
 }
 
 .btn-icone {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border-radius: var(--raio-controle);
   border: 1px solid transparent;
   background: transparent;
@@ -368,13 +383,6 @@
 .btn-icone.perigo:hover {
   background: var(--status-danger-soft);
   color: var(--status-danger);
-}
-
-@media (max-width: 639px) {
-  .btn-icone {
-    width: 44px;
-    height: 44px;
-  }
 }
 
 /* Stepper de quantidade no modal */

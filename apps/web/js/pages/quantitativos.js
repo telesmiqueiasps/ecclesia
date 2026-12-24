@@ -15,46 +15,65 @@ import { dataPadraoParaAno, formatarDataBr, gerarUuid, obterEstado } from "../st
 const CONFIG_GRUPOS = {
   atos: {
     titulo: "Atos Pastorais",
-    aviso:
-      "Profissões de Fé & Batismos é uma categoria independente. Não lance o mesmo ato duas vezes em categorias diferentes.",
+    aviso: null,
   },
   doutrinacao: {
     titulo: "Doutrinação",
-    aviso:
-      "Em Outros, informe a quantidade e uma breve descrição na observação. Para acumulado anterior, use “saldo inicial”.",
+    aviso: null,
   },
   visitas: {
     titulo: "Visitas",
-    aviso:
-      "Registre somente quantidades. Não registre nomes nem detalhes confidenciais nas observações.",
+    aviso: "Registre somente quantidades. Não registre nomes nem detalhes confidenciais.",
   },
 };
 
-const MESES = [
-  { valor: "", rotulo: "Todos os meses" },
-  { valor: "1", rotulo: "Janeiro" },
-  { valor: "2", rotulo: "Fevereiro" },
-  { valor: "3", rotulo: "Março" },
-  { valor: "4", rotulo: "Abril" },
-  { valor: "5", rotulo: "Maio" },
-  { valor: "6", rotulo: "Junho" },
-  { valor: "7", rotulo: "Julho" },
-  { valor: "8", rotulo: "Agosto" },
-  { valor: "9", rotulo: "Setembro" },
-  { valor: "10", rotulo: "Outubro" },
-  { valor: "11", rotulo: "Novembro" },
-  { valor: "12", rotulo: "Dezembro" },
+const DICA_POR_CATEGORIA = {
+  profissao_fe_batismo: "Categoria independente — não lance o mesmo ato duas vezes.",
+  outros: "Use o registro detalhado para informar a descrição.",
+};
+
+const NOMES_MESES = [
+  "",
+  "Janeiro",
+  "Fevereiro",
+  "Março",
+  "Abril",
+  "Maio",
+  "Junho",
+  "Julho",
+  "Agosto",
+  "Setembro",
+  "Outubro",
+  "Novembro",
+  "Dezembro",
 ];
+
+function agruparPorMes(itens) {
+  const mapa = new Map();
+  for (const item of itens) {
+    const partes = String(item.data || "").split("-");
+    const ano = partes[0] || "";
+    const mesNum = Number.parseInt(partes[1], 10) || 0;
+    const chave = `${ano}-${String(mesNum).padStart(2, "0")}`;
+    const rotulo = mesNum >= 1 && mesNum <= 12 ? `${NOMES_MESES[mesNum]} de ${ano}` : "Sem data";
+    if (!mapa.has(chave)) {
+      mapa.set(chave, { chave, rotulo, total: 0, itens: [] });
+    }
+    const grupo = mapa.get(chave);
+    grupo.itens.push(item);
+    grupo.total += Number(item.quantidade || 0);
+  }
+  return Array.from(mapa.values()).sort((a, b) => b.chave.localeCompare(a.chave));
+}
 
 export function renderizarQuantitativos(container, grupo) {
   const meta = CONFIG_GRUPOS[grupo] || CONFIG_GRUPOS.atos;
-  let mesSelecionado = "";
   let categoriaFiltro = "";
   let totais = null;
   let historico = [];
   let carregando = true;
   let erro = "";
-  let salvandoMaisUm = null;
+  const emEnvio = new Set();
 
   async function carregarDados() {
     const { anoSelecionado } = obterEstado();
@@ -63,7 +82,7 @@ export function renderizarQuantitativos(container, grupo) {
     desenhar();
 
     const chaveTotais = `totais:${anoSelecionado}`;
-    const chaveHist = `lancamentos:${anoSelecionado}:${grupo}:${mesSelecionado || "all"}:${categoriaFiltro || "all"}`;
+    const chaveHist = `lancamentos:${anoSelecionado}:${grupo}:${categoriaFiltro || "all"}`;
     let categorias = [];
     try {
       categorias = await garantirCategoriasCarregadas();
@@ -81,7 +100,6 @@ export function renderizarQuantitativos(container, grupo) {
           listarLancamentos({
             ano: anoSelecionado,
             grupo,
-            mes: mesSelecionado ? Number(mesSelecionado) : undefined,
             categoria_codigo: categoriaFiltro || undefined,
           }),
         ]);
@@ -106,7 +124,6 @@ export function renderizarQuantitativos(container, grupo) {
       {
         ano: anoSelecionado,
         grupo,
-        mes: mesSelecionado ? Number(mesSelecionado) : null,
         categoria_codigo: categoriaFiltro || null,
       },
       categorias
@@ -117,8 +134,9 @@ export function renderizarQuantitativos(container, grupo) {
   }
 
   async function registrarMaisUm(cat) {
+    if (emEnvio.has(cat.codigo)) return;
     const { anoSelecionado } = obterEstado();
-    salvandoMaisUm = cat.codigo;
+    emEnvio.add(cat.codigo);
     desenhar();
 
     const novoId = gerarUuid();
@@ -143,7 +161,7 @@ export function renderizarQuantitativos(container, grupo) {
       const resSync = await sincronizarFila({ silencioso: true });
       const ficouOffline = resSync.pendentes > 0;
 
-      salvandoMaisUm = null;
+      emEnvio.delete(cat.codigo);
       await carregarDados();
 
       mostrarToast(
@@ -164,10 +182,92 @@ export function renderizarQuantitativos(container, grupo) {
         }
       );
     } catch (e) {
-      salvandoMaisUm = null;
+      emEnvio.delete(cat.codigo);
       desenhar();
       mostrarToast(e.message || "Não foi possível registrar.");
     }
+  }
+
+  async function confirmarEExcluir(item) {
+    if (!window.confirm(`Excluir este lançamento (${item.quantidade} × ${item.categoria_rotulo})?`)) {
+      return;
+    }
+    try {
+      await enfileirarExclusaoLancamento(item.id);
+      await sincronizarFila({ silencioso: true });
+      await carregarDados();
+      mostrarToast("Lançamento excluído.");
+    } catch (e) {
+      mostrarToast(e.message || "Não foi possível excluir.");
+    }
+  }
+
+  function abrirFolhaItemMobile(item) {
+    const anterior = document.getElementById("sheet-acao-lancamento");
+    if (anterior) anterior.remove();
+
+    const overlay = criarElemento("div", {
+      id: "sheet-acao-lancamento",
+      className: "modal-overlay",
+      role: "dialog",
+      "aria-modal": "true",
+      "aria-label": item.categoria_rotulo,
+    });
+
+    const fechar = () => overlay.remove();
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay) fechar();
+    });
+
+    const painel = criarElemento("div", { className: "modal-painel" }, [
+      criarElemento("div", { className: "sheet-alca", "aria-hidden": "true" }),
+      criarElemento("div", { className: "modal-cabecalho" }, [
+        criarElemento("div", {}, [
+          criarElemento("h2", { textContent: item.categoria_rotulo }),
+          criarElemento("p", {
+            className: "pagina-meta",
+            textContent: `${formatarDataBr(item.data)} · +${item.quantidade}`,
+          }),
+        ]),
+        criarElemento(
+          "button",
+          { type: "button", className: "btn-icone", "aria-label": "Fechar", onClick: fechar },
+          [criarIcone("close")]
+        ),
+      ]),
+      item.observacao
+        ? criarElemento("p", { className: "texto-suave", textContent: item.observacao })
+        : null,
+      criarElemento("div", { className: "sheet-menu" }, [
+        criarElemento(
+          "button",
+          {
+            type: "button",
+            className: "sheet-menu-item",
+            onClick: () => {
+              fechar();
+              abrirModalRegistroRapido({ lancamentoEdicao: item, aoSalvar: carregarDados });
+            },
+          },
+          [criarIcone("edit"), "Editar lançamento"]
+        ),
+        criarElemento(
+          "button",
+          {
+            type: "button",
+            className: "sheet-menu-item perigo",
+            onClick: async () => {
+              fechar();
+              await confirmarEExcluir(item);
+            },
+          },
+          [criarIcone("trash"), "Excluir lançamento"]
+        ),
+      ]),
+    ]);
+
+    overlay.appendChild(painel);
+    document.body.appendChild(overlay);
   }
 
   function desenhar() {
@@ -201,22 +301,28 @@ export function renderizarQuantitativos(container, grupo) {
       ]
     );
 
-    // Cabeçalho editorial limpo (único título da página)
-    container.append(
-      segmentadoRegistros,
-      criarElemento("header", { className: "pagina-cabecalho" }, [
-        criarElemento("div", { className: "pagina-cabecalho-topo" }, [
-          criarElemento("h1", { textContent: meta.titulo }),
-          criarElemento("span", {
-            className: "pagina-meta",
-            textContent: `${totalGrupo} ${totalGrupo === 1 ? "registro" : "registros"} em ${anoSelecionado}`,
-          }),
-        ]),
+    const filhosCabecalho = [
+      criarElemento("div", { className: "pagina-cabecalho-topo" }, [
+        criarElemento("h1", { textContent: meta.titulo }),
+        criarElemento("span", {
+          className: "pagina-meta",
+          textContent: `${totalGrupo} ${totalGrupo === 1 ? "registro" : "registros"} em ${anoSelecionado}`,
+        }),
+      ]),
+    ];
+
+    if (meta.aviso) {
+      filhosCabecalho.push(
         criarElemento("p", { className: "nota-info" }, [
           criarIcone("info", "icone-sm"),
           criarElemento("span", { textContent: meta.aviso }),
-        ]),
-      ])
+        ])
+      );
+    }
+
+    container.append(
+      segmentadoRegistros,
+      criarElemento("header", { className: "pagina-cabecalho" }, filhosCabecalho)
     );
 
     if (erro) {
@@ -226,35 +332,30 @@ export function renderizarQuantitativos(container, grupo) {
     }
 
     if (carregando && !totais) {
-      container.appendChild(
-        criarElemento("div", { className: "grade-cards" }, [
-          criarElemento("div", { className: "esqueleto" }),
-          criarElemento("div", { className: "esqueleto" }),
-          criarElemento("div", { className: "esqueleto" }),
-        ])
-      );
+      container.appendChild(criarElemento("div", { className: "esqueleto" }));
       return;
     }
 
     const categoriasGrupo = (totais?.categorias || []).filter((c) => c.grupo === grupo);
 
-    // Lista compacta no mobile (< 640px) e grid 2/3 colunas em telas maiores
-    const grade = criarElemento(
-      "div",
-      { className: "grade-contadores" },
+    // Lista em um único bloco com divisórias
+    const blocoLista = criarElemento(
+      "section",
+      { className: "lista-categorias-bloco", "aria-label": `Categorias de ${meta.titulo}` },
       categoriasGrupo.map((cat) => {
         const selecionada = categoriaFiltro === cat.codigo;
-        const emEnvio = salvandoMaisUm === cat.codigo;
+        const enviando = emEnvio.has(cat.codigo);
+        const dica = DICA_POR_CATEGORIA[cat.codigo] || null;
 
         return criarElemento(
-          "article",
-          { className: `cartao-contagem${selecionada ? " selecionado" : ""}` },
+          "div",
+          { className: `linha-categoria${selecionada ? " selecionado" : ""}` },
           [
             criarElemento(
               "button",
               {
                 type: "button",
-                className: "cartao-contagem-corpo",
+                className: "linha-categoria-nome-btn",
                 "aria-pressed": selecionada ? "true" : "false",
                 onClick: () => {
                   categoriaFiltro = selecionada ? "" : cat.codigo;
@@ -262,112 +363,115 @@ export function renderizarQuantitativos(container, grupo) {
                 },
               },
               [
-                criarElemento("span", { className: "cartao-contagem-rotulo", textContent: cat.rotulo }),
-                criarElemento("span", { className: "cartao-contagem-numero", textContent: String(cat.total) }),
+                criarElemento("span", { className: "linha-categoria-rotulo", textContent: cat.rotulo }),
+                dica ? criarElemento("span", { className: "linha-categoria-dica", textContent: dica }) : null,
               ]
             ),
-            criarElemento("button", {
-              type: "button",
-              className: "btn-mais-um",
-              disabled: emEnvio,
-              "aria-label": `Adicionar 1 em ${cat.rotulo}`,
-              textContent: emEnvio ? "..." : "+1",
-              onClick: () => registrarMaisUm(cat),
-            }),
+            criarElemento("div", { className: "linha-categoria-direita" }, [
+              criarElemento("span", {
+                className: "linha-categoria-numero",
+                textContent: String(cat.total),
+              }),
+              criarElemento(
+                "button",
+                {
+                  type: "button",
+                  className: "btn-mais-quadrado",
+                  disabled: enviando,
+                  "aria-label": `Adicionar 1 em ${cat.rotulo}`,
+                  onClick: () => registrarMaisUm(cat),
+                },
+                [criarIcone("plus")]
+              ),
+            ]),
           ]
         );
       })
     );
 
-    container.appendChild(grade);
+    container.appendChild(blocoLista);
 
-    // Histórico com filtro por mês e categoria
-    const selectMes = criarElemento(
-      "select",
-      {
-        id: `filtro-mes-${grupo}`,
-        "aria-label": "Filtrar histórico por mês",
-        onChange: (evento) => {
-          mesSelecionado = evento.target.value;
-          carregarDados();
-        },
-      },
-      MESES.map((m) =>
-        criarElemento("option", {
-          value: m.valor,
-          selected: m.valor === mesSelecionado,
-          textContent: m.rotulo,
-        })
-      )
-    );
-
-    const filtros = criarElemento("div", { className: "historico-filtros" }, [selectMes]);
-
-    if (categoriaFiltro) {
-      const rotuloCat = categoriasGrupo.find((c) => c.codigo === categoriaFiltro)?.rotulo || categoriaFiltro;
-      filtros.appendChild(
-        criarElemento("button", {
-          type: "button",
-          className: "btn btn-secundario",
-          textContent: `Limpar: ${rotuloCat}`,
-          onClick: () => {
-            categoriaFiltro = "";
-            carregarDados();
-          },
-        })
-      );
-    }
-
+    // Histórico agrupado por mês
     const somaFiltrada = historico.reduce((acc, item) => acc + item.quantidade, 0);
+    const rotuloFiltro = categoriaFiltro
+      ? categoriasGrupo.find((c) => c.codigo === categoriaFiltro)?.rotulo || categoriaFiltro
+      : null;
 
-    const blocoHistorico = criarElemento("section", { className: "cartao" }, [
-      criarElemento("div", { className: "historico-cabecalho" }, [
-        criarElemento("div", {}, [
-          criarElemento("h2", { textContent: "Histórico" }),
-          criarElemento("p", {
-            className: "pagina-meta",
-            textContent: `${historico.length} ${historico.length === 1 ? "lançamento" : "lançamentos"} · soma: ${somaFiltrada}`,
-          }),
-        ]),
-        filtros,
+    const cabecalhoHistorico = criarElemento("div", { className: "historico-cabecalho" }, [
+      criarElemento("div", {}, [
+        criarElemento("h2", { textContent: rotuloFiltro ? `Histórico · ${rotuloFiltro}` : "Histórico" }),
+        criarElemento("p", {
+          className: "pagina-meta",
+          textContent: `${historico.length} ${historico.length === 1 ? "lançamento" : "lançamentos"} · total: ${somaFiltrada}`,
+        }),
       ]),
+      categoriaFiltro
+        ? criarElemento("button", {
+            type: "button",
+            className: "btn btn-secundario",
+            textContent: "Limpar filtro",
+            onClick: () => {
+              categoriaFiltro = "";
+              carregarDados();
+            },
+          })
+        : null,
     ]);
+
+    const blocoHistorico = criarElemento("section", { className: "cartao" }, [cabecalhoHistorico]);
 
     if (historico.length === 0) {
       blocoHistorico.appendChild(
         criarElemento("div", {
           className: "estado-vazio",
-          textContent: "Nenhum lançamento para este filtro. Use +1 ou o botão + no topo.",
+          textContent: "Nenhum lançamento encontrado. Toque em + para registrar.",
         })
       );
     } else {
-      const lista = criarElemento(
-        "ul",
-        { className: "lista-historico" },
-        historico.map((item) =>
-          criarElemento("li", { className: "item-historico" }, [
-            criarElemento("div", { className: "item-historico-info" }, [
-              criarElemento("span", {
-                className: "item-historico-titulo",
-                textContent: item.categoria_rotulo,
-              }),
-              criarElemento("span", {
-                className: "item-historico-meta",
-                textContent: formatarDataBr(item.data),
-              }),
-              item.observacao
-                ? criarElemento("span", {
-                    className: "item-historico-obs",
-                    textContent: item.observacao,
-                  })
-                : null,
-            ]),
-            criarElemento("div", { className: "item-historico-acoes" }, [
-              criarElemento("span", {
-                className: "badge-qtd",
-                title: "Quantidade",
-                textContent: `+${item.quantidade}`,
-              }),
+      const gruposMes = agruparPorMes(historico);
+
+      for (const gm of gruposMes) {
+        const lista = criarElemento(
+          "ul",
+          { className: "lista-historico" },
+          gm.itens.map((item) => {
+            const trigger = criarElemento(
+              "button",
+              {
+                type: "button",
+                className: "item-historico-trigger",
+                onClick: () => {
+                  if (window.innerWidth < 768) {
+                    abrirFolhaItemMobile(item);
+                  }
+                },
+              },
+              [
+                criarElemento("div", { className: "item-historico-info" }, [
+                  criarElemento("span", {
+                    className: "item-historico-titulo",
+                    textContent: item.categoria_rotulo,
+                  }),
+                  criarElemento("span", {
+                    className: "item-historico-meta",
+                    textContent: formatarDataBr(item.data),
+                  }),
+                  item.observacao
+                    ? criarElemento("span", {
+                        className: "item-historico-obs",
+                        textContent: item.observacao,
+                      })
+                    : null,
+                ]),
+                criarElemento("span", {
+                  className: "badge-qtd",
+                  title: "Quantidade",
+                  textContent: `+${item.quantidade}`,
+                }),
+              ]
+            );
+
+            const acoesDesktop = criarElemento("div", { className: "item-historico-acoes-desktop" }, [
               criarElemento(
                 "button",
                 {
@@ -390,27 +494,26 @@ export function renderizarQuantitativos(container, grupo) {
                   className: "btn-icone perigo",
                   "aria-label": `Excluir lançamento de ${item.categoria_rotulo}`,
                   title: "Excluir",
-                  onClick: async () => {
-                    if (!window.confirm(`Excluir este lançamento (${item.quantidade} × ${item.categoria_rotulo})?`)) {
-                      return;
-                    }
-                    try {
-                      await enfileirarExclusaoLancamento(item.id);
-                      await sincronizarFila({ silencioso: true });
-                      await carregarDados();
-                      mostrarToast("Lançamento excluído.");
-                    } catch (e) {
-                      mostrarToast(e.message || "Não foi possível excluir.");
-                    }
-                  },
+                  onClick: () => confirmarEExcluir(item),
                 },
                 [criarIcone("trash", "icone-sm")]
               ),
+            ]);
+
+            return criarElemento("li", { className: "item-historico" }, [trigger, acoesDesktop]);
+          })
+        );
+
+        blocoHistorico.appendChild(
+          criarElemento("div", { className: "grupo-mes" }, [
+            criarElemento("div", { className: "grupo-mes-cabecalho" }, [
+              criarElemento("span", { className: "grupo-mes-titulo", textContent: gm.rotulo }),
+              criarElemento("span", { className: "grupo-mes-total", textContent: `Total: ${gm.total}` }),
             ]),
+            lista,
           ])
-        )
-      );
-      blocoHistorico.appendChild(lista);
+        );
+      }
     }
 
     container.appendChild(blocoHistorico);
