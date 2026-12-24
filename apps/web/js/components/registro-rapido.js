@@ -1,4 +1,5 @@
 import { listarCategorias } from "../api.js";
+import { abrirFolha } from "./folha.js";
 import {
   enfileirarExclusaoLancamento,
   enfileirarOperacao,
@@ -58,9 +59,6 @@ export async function abrirModalRegistroRapido(opcoes = {}) {
     return;
   }
 
-  const anterior = document.getElementById("modal-registro-rapido");
-  if (anterior) anterior.remove();
-
   const { anoSelecionado } = obterEstado();
   const editando = Boolean(lancamentoEdicao);
   const idAlvo = editando ? lancamentoEdicao.id : gerarUuid();
@@ -72,27 +70,10 @@ export async function abrirModalRegistroRapido(opcoes = {}) {
     categorias[0]?.codigo ||
     "";
 
-  const overlay = criarElemento("div", {
-    id: "modal-registro-rapido",
-    className: "modal-overlay",
-    role: "dialog",
-    "aria-modal": "true",
-    "aria-labelledby": "titulo-modal-registro",
-  });
-
-  function fechar() {
-    document.removeEventListener("keydown", aoPressionarEsc);
-    overlay.remove();
-  }
-
-  function aoPressionarEsc(evento) {
-    if (evento.key === "Escape") fechar();
-  }
-  document.addEventListener("keydown", aoPressionarEsc);
-
-  overlay.addEventListener("click", (evento) => {
-    if (evento.target === overlay) fechar();
-  });
+  let folha = null;
+  const fechar = () => {
+    if (folha) folha.fechar();
+  };
 
   const selectCategoria = criarElemento("select", { id: "reg-categoria", required: true });
   for (const grupo of ["atos", "doutrinacao", "visitas"]) {
@@ -182,11 +163,12 @@ export async function abrirModalRegistroRapido(opcoes = {}) {
   const areaErro = criarElemento("div", { className: "alerta alerta-erro", role: "alert", hidden: true });
   const btnSalvar = criarElemento("button", {
     type: "submit",
+    form: "form-registro-rapido",
     className: "btn btn-primario",
-    textContent: editando ? "Salvar alterações" : "Salvar lançamento",
+    textContent: editando ? "Salvar alterações" : "Salvar",
   });
 
-  const form = criarElemento("form", { className: "login-form" }, [
+  const form = criarElemento("form", { id: "form-registro-rapido", className: "login-form" }, [
     areaErro,
     criarElemento("div", { className: "campo" }, [
       criarElemento("label", { for: "reg-categoria", textContent: "Categoria" }),
@@ -209,15 +191,16 @@ export async function abrirModalRegistroRapido(opcoes = {}) {
         textContent: "Não registre nomes nem detalhes confidenciais.",
       }),
     ]),
-    criarElemento("div", { className: "acoes-linha" }, [
-      btnSalvar,
-      criarElemento("button", {
-        type: "button",
-        className: "btn btn-secundario",
-        textContent: "Cancelar",
-        onClick: fechar,
-      }),
-    ]),
+  ]);
+
+  const rodape = criarElemento("div", { className: "acoes-linha" }, [
+    criarElemento("button", {
+      type: "button",
+      className: "btn btn-secundario",
+      textContent: "Cancelar",
+      onClick: fechar,
+    }),
+    btnSalvar,
   ]);
 
   form.addEventListener("submit", async (evento) => {
@@ -298,28 +281,11 @@ export async function abrirModalRegistroRapido(opcoes = {}) {
     }
   });
 
-  const painel = criarElemento("div", { className: "modal-painel" }, [
-    criarElemento("div", { className: "sheet-alca", "aria-hidden": "true" }),
-    criarElemento("div", { className: "modal-cabecalho" }, [
-      criarElemento("h2", {
-        id: "titulo-modal-registro",
-        textContent: editando ? "Editar lançamento" : "Registro rápido",
-      }),
-      criarElemento(
-        "button",
-        {
-          type: "button",
-          className: "btn-icone",
-          "aria-label": "Fechar",
-          onClick: fechar,
-        },
-        [criarIcone("close")]
-      ),
-    ]),
-    form,
-  ]);
-
-  overlay.appendChild(painel);
-  document.body.appendChild(overlay);
-  selectCategoria.focus();
+  folha = abrirFolha({
+    id: "modal-registro-rapido",
+    titulo: editando ? "Editar lançamento" : "Registro rápido",
+    corpo: form,
+    rodape,
+    elementoFocoInicial: selectCategoria,
+  });
 }

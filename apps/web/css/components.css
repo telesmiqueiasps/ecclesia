@@ -546,7 +546,7 @@
   background: rgba(255, 255, 255, 0.12);
 }
 
-/* Folha inferior (mobile) / Diálogo (desktop) com safe-area */
+/* Folha inferior (mobile) / Diálogo (desktop) com safe-area e rodapé fixo */
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -561,15 +561,65 @@
 .modal-painel {
   width: 100%;
   max-width: 480px;
-  max-height: calc(92dvh - env(safe-area-inset-top, 0px));
-  overflow-y: auto;
+  max-height: calc(100% - 12px);
   background: var(--bg-surface);
   border-radius: var(--raio-card) var(--raio-card) 0 0;
-  padding: var(--esp-3) calc(var(--esp-5) + env(safe-area-inset-right, 0px)) calc(var(--esp-6) + env(safe-area-inset-bottom, 0px)) calc(var(--esp-5) + env(safe-area-inset-left, 0px));
+  padding: var(--esp-3) calc(var(--esp-5) + env(safe-area-inset-right, 0px)) 0 calc(var(--esp-5) + env(safe-area-inset-left, 0px));
   display: flex;
   flex-direction: column;
-  gap: var(--esp-4);
+  gap: var(--esp-3);
   box-shadow: var(--sombra-overlay);
+  overflow: hidden;
+}
+
+.modal-corpo-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: calc(var(--esp-4) + env(safe-area-inset-bottom, 0px));
+}
+
+.modal-rodape {
+  position: sticky;
+  bottom: 0;
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border-subtle);
+  padding: var(--esp-3) 0 calc(var(--esp-4) + env(safe-area-inset-bottom, 0px)) 0;
+  margin-top: auto;
+  flex-shrink: 0;
+}
+
+.modal-rodape .acoes-linha {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--esp-2);
+}
+
+.modal-cabecalho-textos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* Dica dispensável de instalação no iOS */
+.dica-instalar-ios {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--raio-card);
+  padding: var(--esp-3) var(--esp-4);
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+}
+
+.dica-instalar-ios strong {
+  color: var(--text-primary);
+  font-weight: 600;
 }
 
 .sheet-alca {

@@ -1,6 +1,7 @@
 import { atualizarAnotacao, criarAnotacao, excluirAnotacao, listarAnotacoes } from "../api.js";
 import { enfileirarOperacao, lerCache, salvarCache, sincronizarFila } from "../offline.js";
 import { dataPadraoParaAno, formatarDataBr, gerarUuid } from "../store.js";
+import { abrirFolha } from "./folha.js";
 import { criarElemento, criarIcone, mostrarToast } from "./ui.js";
 
 export function criarControladorAnotacoes({ ano, secao, titulo = "Anotações do ano" }) {
@@ -231,50 +232,18 @@ export function criarControladorAnotacoes({ ano, secao, titulo = "Anotações do
   }
 
   function abrirGavetaMobile() {
-    const existente = document.getElementById("gaveta-anotacoes-mobile");
-    if (existente) existente.remove();
-
     const corpo = criarElemento("div", { className: "login-form" });
     containers.add(corpo);
     desenharEm(corpo);
 
-    const overlay = criarElemento("div", {
+    abrirFolha({
       id: "gaveta-anotacoes-mobile",
-      className: "modal-overlay",
-      role: "dialog",
-      "aria-modal": "true",
-      "aria-label": titulo,
-    });
-
-    const fechar = () => {
-      containers.delete(corpo);
-      overlay.remove();
-    };
-
-    overlay.addEventListener("click", (e) => {
-      if (e.target === overlay) fechar();
-    });
-
-    const painel = criarElemento("div", { className: "modal-painel" }, [
-      criarElemento("div", { className: "sheet-alca", "aria-hidden": "true" }),
-      criarElemento("div", { className: "modal-cabecalho" }, [
-        criarElemento("h2", { textContent: titulo }),
-        criarElemento(
-          "button",
-          {
-            type: "button",
-            className: "btn-icone",
-            "aria-label": "Fechar anotações",
-            onClick: fechar,
-          },
-          [criarIcone("close")]
-        ),
-      ]),
+      titulo,
       corpo,
-    ]);
-
-    overlay.appendChild(painel);
-    document.body.appendChild(overlay);
+      aoFechar: () => {
+        containers.delete(corpo);
+      },
+    });
   }
 
   function criarBotaoMobile() {

@@ -1,4 +1,5 @@
 import { inicializarAutenticacao, sair } from "./auth.js";
+import { abrirFolha } from "./components/folha.js";
 import { abrirModalRegistroRapido } from "./components/registro-rapido.js";
 import { criarElemento, criarIcone, mostrarToast } from "./components/ui.js";
 import {
@@ -42,6 +43,58 @@ const ROTAS_RELATORIO = new Set([
 const ROTAS_REGISTROS = new Set(["/registros", "/atividades", "/atos", "/doutrinacao", "/visitas"]);
 const ROTAS_MAIS = new Set(["/identificacao"]);
 
+const CHAVE_DICA_IOS = "simpresb_dica_ios_dispensada";
+let promptInstalacaoAndroid = null;
+
+function estaInstaladoPwa() {
+  return (
+    window.matchMedia("(display-mode: standalone)").matches ||
+    window.navigator.standalone === true
+  );
+}
+
+function deveMostrarDicaIos() {
+  if (estaInstaladoPwa()) return false;
+  const ua = window.navigator.userAgent || "";
+  const ehIos = /iPad|iPhone|iPod/.test(ua) || (ua.includes("Mac") && "ontouchend" in document);
+  if (!ehIos) return false;
+  try {
+    return window.localStorage.getItem(CHAVE_DICA_IOS) !== "1";
+  } catch {
+    return false;
+  }
+}
+
+function criarDicaInstalarIos() {
+  if (!deveMostrarDicaIos()) return null;
+
+  const aviso = criarElemento("div", { className: "dica-instalar-ios", role: "note" }, [
+    criarElemento("span", {}, [
+      "Instale o app: toque em ",
+      criarElemento("strong", { textContent: "Compartilhar → Adicionar à Tela de Início" }),
+      ".",
+    ]),
+    criarElemento(
+      "button",
+      {
+        type: "button",
+        className: "btn-icone",
+        "aria-label": "Dispensar dica de instalação",
+        onClick: () => {
+          try {
+            window.localStorage.setItem(CHAVE_DICA_IOS, "1");
+          } catch {
+            // noop
+          }
+          aviso.remove();
+        },
+      },
+      [criarIcone("close", "icone-sm")]
+    ),
+  ]);
+  return aviso;
+}
+
 function tituloDaRota(rota) {
   const mapa = {
     "/inicio": "Início",
@@ -81,11 +134,11 @@ function criarIndicadorStatus(estado) {
   }
 
   if (!online) {
-    const sufixo = pendentesSync > 0 ? ` · ${pendentesSync} pendente${pendentesSync > 1 ? "s" : ""}` : "";
+    const sufixo = pendentesSync > 0 ? ` · ${pendentesSync} para enviar` : "";
     return criarElemento("span", {
       className: "status-banner erro",
       "data-status-api": "offline",
-      textContent: `Offline${sufixo}`,
+      textContent: `Sem conexão${sufixo}`,
     });
   }
 
@@ -95,7 +148,7 @@ function criarIndicadorStatus(estado) {
       className: "status-banner conectando",
       "data-status-api": "pendentes",
       style: "border: 0; cursor: pointer;",
-      textContent: `${pendentesSync} pendente${pendentesSync > 1 ? "s" : ""} de envio`,
+      textContent: `${pendentesSync} para enviar`,
       onClick: async () => {
         const res = await sincronizarFila({ silencioso: true });
         if (res.enviados > 0) {
@@ -104,14 +157,6 @@ function criarIndicadorStatus(estado) {
           if (mainEl) renderizarConteudo(mainEl, obterRotaAtual());
         }
       },
-    });
-  }
-
-  if (apiStatus === "conectando") {
-    return criarElemento("span", {
-      className: "status-banner conectando",
-      "data-status-api": "conectando",
-      textContent: "Conectando...",
     });
   }
 
@@ -141,55 +186,61 @@ async function acionarLogoutSeguro() {
 }
 
 function abrirMenuMaisMobile() {
-  const anterior = document.getElementById("sheet-menu-mais");
-  if (anterior) anterior.remove();
+  let folha = null;
+  const fechar = () => {
+    if (folha) folha.fechar();
+  };
 
-  const overlay = criarElemento("div", {
-    id: "sheet-menu-mais",
-    className: "modal-overlay",
-    role: "dialog",
-    "aria-modal": "true",
-    "aria-label": "Mais opções",
-  });
+  const itensMenu = [
+    criarElemento(
+      "a",
+      { href: "#/identificacao", className: "sheet-menu-item", onClick: fechar },
+      [criarIcone("user"), "Identificação"]
+    ),
+  ];
 
-  const fechar = () => overlay.remove();
-  overlay.addEventListener("click", (e) => {
-    if (e.target === overlay) fechar();
-  });
-
-  const painel = criarElemento("div", { className: "modal-painel" }, [
-    criarElemento("div", { className: "sheet-alca", "aria-hidden": "true" }),
-    criarElemento("div", { className: "modal-cabecalho" }, [
-      criarElemento("h2", { textContent: "Mais opções" }),
-      criarElemento(
-        "button",
-        { type: "button", className: "btn-icone", "aria-label": "Fechar", onClick: fechar },
-        [criarIcone("close")]
-      ),
-    ]),
-    criarElemento("nav", { className: "sheet-menu" }, [
-      criarElemento(
-        "a",
-        { href: "#/identificacao", className: "sheet-menu-item", onClick: fechar },
-        [criarIcone("user"), "Identificação"]
-      ),
+  // Android / Chrome: botão "Instalar app" quando beforeinstallprompt estiver disponível
+  if (promptInstalacaoAndroid && !estaInstaladoPwa()) {
+    itensMenu.push(
       criarElemento(
         "button",
         {
           type: "button",
-          className: "sheet-menu-item perigo",
+          className: "sheet-menu-item",
           onClick: async () => {
             fechar();
-            await acionarLogoutSeguro();
+            const evento = promptInstalacaoAndroid;
+            promptInstalacaoAndroid = null;
+            if (!evento) return;
+            evento.prompt();
+            await evento.userChoice;
           },
         },
-        [criarIcone("logout"), "Sair"]
-      ),
-    ]),
-  ]);
+        [criarIcone("download"), "Instalar app"]
+      )
+    );
+  }
 
-  overlay.appendChild(painel);
-  document.body.appendChild(overlay);
+  itensMenu.push(
+    criarElemento(
+      "button",
+      {
+        type: "button",
+        className: "sheet-menu-item perigo",
+        onClick: async () => {
+          fechar();
+          await acionarLogoutSeguro();
+        },
+      },
+      [criarIcone("logout"), "Sair"]
+    )
+  );
+
+  folha = abrirFolha({
+    id: "sheet-menu-mais",
+    titulo: "Mais opções",
+    corpo: criarElemento("nav", { className: "sheet-menu" }, itensMenu),
+  });
 }
 
 function renderizarShellAutenticado(raiz, rota) {
@@ -358,7 +409,12 @@ function renderizarShellAutenticado(raiz, rota) {
     ]
   );
 
-  const shellCorpo = criarElemento("div", { className: "shell-corpo" }, [topo, conteudo]);
+  const dicaIos = criarDicaInstalarIos();
+  const shellCorpo = criarElemento("div", { className: "shell-corpo" }, [
+    topo,
+    dicaIos ? criarElemento("div", { style: "padding: 12px 16px 0 16px; max-width: var(--largura-conteudo-max); width: 100%; margin: 0 auto;" }, [dicaIos]) : null,
+    conteudo,
+  ]);
   const shell = criarElemento("div", { className: "shell" }, [sidebar, shellCorpo, barraInferior]);
 
   raiz.appendChild(shell);
@@ -406,6 +462,16 @@ async function iniciar() {
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("/sw.js").catch(() => {});
   }
+
+  window.addEventListener("beforeinstallprompt", (evento) => {
+    evento.preventDefault();
+    promptInstalacaoAndroid = evento;
+  });
+
+  window.addEventListener("appinstalled", () => {
+    promptInstalacaoAndroid = null;
+    mostrarToast("SIMPresb instalado.");
+  });
 
   assinarEstado((estado) => {
     atualizarStatusNoTopo(estado);

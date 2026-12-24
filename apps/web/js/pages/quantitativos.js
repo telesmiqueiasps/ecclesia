@@ -1,4 +1,5 @@
 import { listarLancamentos, obterTotaisAno } from "../api.js";
+import { abrirFolha } from "../components/folha.js";
 import { abrirModalRegistroRapido, garantirCategoriasCarregadas } from "../components/registro-rapido.js";
 import { criarElemento, criarIcone, mostrarToast } from "../components/ui.js";
 import {
@@ -203,38 +204,8 @@ export function renderizarQuantitativos(container, grupo) {
   }
 
   function abrirFolhaItemMobile(item) {
-    const anterior = document.getElementById("sheet-acao-lancamento");
-    if (anterior) anterior.remove();
-
-    const overlay = criarElemento("div", {
-      id: "sheet-acao-lancamento",
-      className: "modal-overlay",
-      role: "dialog",
-      "aria-modal": "true",
-      "aria-label": item.categoria_rotulo,
-    });
-
-    const fechar = () => overlay.remove();
-    overlay.addEventListener("click", (e) => {
-      if (e.target === overlay) fechar();
-    });
-
-    const painel = criarElemento("div", { className: "modal-painel" }, [
-      criarElemento("div", { className: "sheet-alca", "aria-hidden": "true" }),
-      criarElemento("div", { className: "modal-cabecalho" }, [
-        criarElemento("div", {}, [
-          criarElemento("h2", { textContent: item.categoria_rotulo }),
-          criarElemento("p", {
-            className: "pagina-meta",
-            textContent: `${formatarDataBr(item.data)} · +${item.quantidade}`,
-          }),
-        ]),
-        criarElemento(
-          "button",
-          { type: "button", className: "btn-icone", "aria-label": "Fechar", onClick: fechar },
-          [criarIcone("close")]
-        ),
-      ]),
+    let folha = null;
+    const corpo = criarElemento("div", { className: "login-form" }, [
       item.observacao
         ? criarElemento("p", { className: "texto-suave", textContent: item.observacao })
         : null,
@@ -245,7 +216,7 @@ export function renderizarQuantitativos(container, grupo) {
             type: "button",
             className: "sheet-menu-item",
             onClick: () => {
-              fechar();
+              if (folha) folha.fechar();
               abrirModalRegistroRapido({ lancamentoEdicao: item, aoSalvar: carregarDados });
             },
           },
@@ -257,7 +228,7 @@ export function renderizarQuantitativos(container, grupo) {
             type: "button",
             className: "sheet-menu-item perigo",
             onClick: async () => {
-              fechar();
+              if (folha) folha.fechar();
               await confirmarEExcluir(item);
             },
           },
@@ -266,8 +237,12 @@ export function renderizarQuantitativos(container, grupo) {
       ]),
     ]);
 
-    overlay.appendChild(painel);
-    document.body.appendChild(overlay);
+    folha = abrirFolha({
+      id: "sheet-acao-lancamento",
+      titulo: item.categoria_rotulo,
+      subtitulo: `${formatarDataBr(item.data)} · +${item.quantidade}`,
+      corpo,
+    });
   }
 
   function desenhar() {

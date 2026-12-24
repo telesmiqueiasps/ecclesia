@@ -1,4 +1,4 @@
-const CACHE_NOME = "simpresb-shell-v8";
+const CACHE_NOME = "simpresb-shell-v9";
 
 const APP_SHELL = [
   "/",
@@ -24,6 +24,7 @@ const APP_SHELL = [
   "/js/dados-relatorio.js",
   "/js/main.js",
   "/js/components/ui.js",
+  "/js/components/folha.js",
   "/js/components/registro-rapido.js",
   "/js/components/anotacoes-painel.js",
   "/js/pages/login.js",

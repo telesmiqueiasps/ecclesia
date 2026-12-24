@@ -82,6 +82,11 @@ const CAMINHOS_ICONES = {
     ["path", { d: "M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" }],
     ["line", { x1: "1", y1: "1", x2: "23", y2: "23" }],
   ],
+  download: [
+    ["path", { d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" }],
+    ["polyline", { points: "7 10 12 15 17 10" }],
+    ["line", { x1: "12", y1: "15", x2: "12", y2: "3" }],
+  ],
 };
 
 export function criarElemento(tag, atributos = {}, filhos = []) {
