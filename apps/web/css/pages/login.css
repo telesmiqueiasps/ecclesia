@@ -45,9 +45,18 @@
   line-height: 1.6;
   color: rgba(255, 255, 255, 0.92);
   max-width: 400px;
-  margin-top: var(--esp-4);
+  margin: var(--esp-4) 0 0 0;
   padding-top: var(--esp-6);
   border-top: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.login-versiculo-ref {
+  display: block;
+  margin-top: var(--esp-2);
+  font-family: var(--fonte-ui);
+  font-style: normal;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.72);
 }
 
 /* Coluna do formulário */
@@ -349,14 +358,15 @@
   display: none;
 }
 
-/* Desktop (>= 1024px): duas colunas intactas */
+/* Desktop (>= 1024px): 45% esquerda / 55% direita, centralizados na mesma altura */
 @media (min-width: 1024px) {
   .pagina-login {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: 45% 55%;
   }
 
   .login-painel-marca {
     display: flex;
+    min-height: 100dvh;
   }
 
   .login-logo-tablet,
@@ -369,11 +379,45 @@
     text-align: left;
   }
 
+  .login-titulo-modo {
+    font-size: 28px;
+  }
+
   .login-subtitulo {
     max-width: none;
   }
 
   .login-coluna-form {
-    padding: var(--esp-8);
+    position: relative;
+    min-height: 100dvh;
+    padding: var(--esp-8) var(--esp-8) 72px var(--esp-8);
+    justify-content: center;
+    align-items: center;
+  }
+
+  .login-conteudo {
+    max-width: 400px;
+  }
+
+  .login-form .campo label {
+    font-size: 14px;
+  }
+
+  .login-form .campo input {
+    height: 48px;
+    min-height: 48px;
+  }
+
+  .login-form .login-acoes .btn-primario {
+    height: 48px;
+    min-height: 48px;
+  }
+
+  .login-rodape {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 24px;
+    margin: 0;
   }
 }

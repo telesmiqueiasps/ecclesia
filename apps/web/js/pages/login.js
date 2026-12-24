@@ -10,8 +10,9 @@ import { obterEstado } from "../store.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const NOME_SISTEMA = "Sistema de Informações do Ministro Presbiteriano";
-const VERSICULO =
-  "“Dar-vos-ei pastores segundo o meu coração, que vos apascentem com conhecimento e com inteligência.” — Jeremias 3.15";
+const VERSICULO_TEXTO =
+  "“Dar-vos-ei pastores segundo o meu coração, que vos apascentem com conhecimento e com inteligência.”";
+const VERSICULO_REF = "Jeremias 3.15";
 
 function atualizarThemeColor(cor) {
   const meta = document.querySelector('meta[name="theme-color"]');
@@ -191,15 +192,22 @@ export function renderizarLogin(container) {
       ]),
     ]);
 
-    // Coluna esquerda (desktop >= 1024px): preservada intacta
+    // Coluna esquerda (desktop >= 1024px)
     const painelMarca = criarElemento("aside", { className: "login-painel-marca", "aria-label": "SIMPresb" }, [
       criarElemento("img", {
         src: "/assets/marca/logo-vertical-negativo.svg",
         alt: "SIMPresb",
         className: "login-logo-negativa",
       }),
-      criarElemento("p", { className: "login-marca-descricao", textContent: NOME_SISTEMA }),
-      criarElemento("blockquote", { className: "login-versiculo", textContent: VERSICULO }),
+      criarElemento("p", { className: "login-marca-descricao" }, [
+        "Sistema de Informações do",
+        document.createElement("br"),
+        "Ministro Presbiteriano",
+      ]),
+      criarElemento("blockquote", { className: "login-versiculo" }, [
+        VERSICULO_TEXTO,
+        criarElemento("cite", { className: "login-versiculo-ref", textContent: VERSICULO_REF }),
+      ]),
     ]);
 
     const tituloModo =
@@ -214,7 +222,7 @@ export function renderizarLogin(container) {
         ? "Informe seu e-mail cadastrado para receber o link de redefinição."
         : modo === "nova-senha"
           ? "Escolha uma nova senha para continuar acessando sua conta."
-          : "Acesse seu acompanhamento anual com seu e-mail e senha.";
+          : "Acesse seu relatório anual.";
 
     const cabecalho = criarElemento("div", { className: "login-cabecalho" }, [
       criarElemento("img", {
