@@ -244,6 +244,9 @@ function abrirMenuMaisMobile() {
 }
 
 function renderizarShellAutenticado(raiz, rota) {
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) metaTheme.setAttribute("content", "#164232");
+
   const estado = obterEstado();
   raiz.replaceChildren();
 
