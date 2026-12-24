@@ -38,11 +38,11 @@ export function renderizarLogin(container) {
 
     const cabecalho = criarElemento("div", { className: "login-cabecalho" }, [
       criarElemento("img", {
-        src: "/assets/logo.png",
-        alt: "LAVRAMIN",
+        src: "/assets/logo-assinatura.svg",
+        alt: "SIMPresb — Sistema de Informações do Ministro Presbiteriano",
         className: "login-logo",
       }),
-      criarElemento("h1", { textContent: "LAVRAMIN" }),
+      criarElemento("h1", { className: "sr-only", textContent: "SIMPresb" }),
       criarElemento("p", {
         className: "login-subtitulo",
         textContent: "Entre com seu e-mail e senha para acessar seu relatório anual.",

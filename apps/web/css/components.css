@@ -30,8 +30,9 @@
 }
 
 .sidebar-logo {
-  width: 28px;
-  height: 28px;
+  height: 30px;
+  width: auto;
+  max-width: 180px;
   object-fit: contain;
   flex-shrink: 0;
   display: block;

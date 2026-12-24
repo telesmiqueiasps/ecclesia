@@ -58,7 +58,7 @@ function tituloDaRota(rota) {
     "/secao/C": "Seção C · Assistência",
     "/secao/D": "Seção D · Proteção",
   };
-  return mapa[rota] || "LAVRAMIN";
+  return mapa[rota] || "SIMPresb";
 }
 
 function grupoDaRota(rota) {
@@ -239,12 +239,10 @@ function renderizarShellAutenticado(raiz, rota) {
     criarElemento("div", {}, [
       criarElemento("div", { className: "sidebar-marca" }, [
         criarElemento("img", {
-          src: "/assets/logo.png",
-          alt: "",
+          src: "/assets/marca/logo-horizontal.svg",
+          alt: "SIMPresb",
           className: "sidebar-logo",
-          "aria-hidden": "true",
         }),
-        criarElemento("span", { className: "sidebar-marca-titulo", textContent: "LAVRAMIN" }),
       ]),
       criarElemento("nav", { className: "sidebar-nav" }, navLinks),
     ]),

@@ -1,10 +1,13 @@
-const CACHE_NOME = "lavramin-shell-v3";
+const CACHE_NOME = "simpresb-shell-v4";
 
 const APP_SHELL = [
   "/",
   "/index.html",
   "/manifest.webmanifest",
-  "/assets/logo.png",
+  "/assets/logo-assinatura.svg",
+  "/assets/marca/logo-horizontal.svg",
+  "/assets/icons/favicon.svg",
+  "/assets/icons/icon-192.png",
   "/css/tokens.css",
   "/css/base.css",
   "/css/components.css",
