@@ -1,0 +1,24 @@
+name: Manter Supabase ativo
+
+on:
+  schedule:
+    # Executa a cada 5 dias às 12:00 UTC (09:00 em Brasília), antes do limite de 7 dias de inatividade do Supabase
+    - cron: "0 12 */5 * *"
+  workflow_dispatch:
+
+jobs:
+  ping-banco:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Consultar /api/v1/health/db na API (Render -> Supabase)
+        env:
+          API_URL: ${{ secrets.API_URL }}
+        run: |
+          if [ -z "$API_URL" ]; then
+            echo "Erro: configure o secret API_URL em Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+          URL="${API_URL%/}/api/v1/health/db"
+          echo "Consultando $URL ..."
+          curl -fsS --retry 3 --retry-delay 20 --retry-all-errors --max-time 90 "$URL"
+          echo ""
