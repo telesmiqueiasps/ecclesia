@@ -30,23 +30,35 @@ export async function inicializarAutenticacao(aoMudarSessao) {
     return null;
   }
 
-  const supabase = obterCliente();
-  const { data } = await supabase.auth.getSession();
-  atualizarEstado({ sessao: data.session || null });
+  const hashInicial = window.location.hash || "";
+  const queryInicial = window.location.search || "";
+  const veioDeRecuperacao =
+    hashInicial.includes("type=recovery") || queryInicial.includes("type=recovery");
 
+  const supabase = obterCliente();
+
+  // Registra o listener ANTES de getSession() para não perder o evento PASSWORD_RECOVERY
   supabase.auth.onAuthStateChange((evento, sessao) => {
     const emRecuperacao = evento === "PASSWORD_RECOVERY";
     const atualizacao = {
       sessao: sessao || null,
-      modoRecuperacaoSenha: emRecuperacao,
     };
-    if (!sessao) {
+    if (emRecuperacao) {
+      atualizacao.modoRecuperacaoSenha = true;
+    } else if (evento === "SIGNED_OUT") {
+      atualizacao.modoRecuperacaoSenha = false;
       atualizacao.pastor = null;
     }
     atualizarEstado(atualizacao);
     if (aoMudarSessao) {
       aoMudarSessao(evento, sessao || null);
     }
+  });
+
+  const { data } = await supabase.auth.getSession();
+  atualizarEstado({
+    sessao: data.session || null,
+    ...(veioDeRecuperacao ? { modoRecuperacaoSenha: true } : {}),
   });
 
   return data.session || null;
@@ -72,7 +84,8 @@ export async function entrarComEmailSenha(email, senha) {
 
 export async function solicitarRecuperacaoSenha(email) {
   const supabase = obterCliente();
-  const redirectTo = `${window.location.origin}/#/login`;
+  // Sem #/login no redirectTo para evitar hash duplo (#/login#access_token=...)
+  const redirectTo = `${window.location.origin}/`;
   const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
   if (error) {
     throw new Error("Não foi possível enviar o e-mail de recuperação. Tente novamente.");

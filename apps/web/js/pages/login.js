@@ -237,13 +237,13 @@ export function renderizarLogin(container) {
         id: "login-nova-senha",
         rotulo: "Nova senha",
         autocomplete: "new-password",
-        minlength: 8,
+        minlength: 6,
       });
       const campoConfirmar = criarCampoSenha({
         id: "login-confirmar-senha",
         rotulo: "Confirmar nova senha",
         autocomplete: "new-password",
-        minlength: 8,
+        minlength: 6,
       });
 
       formulario.append(
@@ -266,8 +266,8 @@ export function renderizarLogin(container) {
         mensagemSucesso = "";
         const senha = campoNova.input.value;
         const confirmacao = campoConfirmar.input.value;
-        if (senha.length < 8) {
-          mensagemErro = "A senha deve ter pelo menos 8 caracteres.";
+        if (senha.length < 6) {
+          mensagemErro = "A senha deve ter pelo menos 6 caracteres.";
           desenhar();
           return;
         }
