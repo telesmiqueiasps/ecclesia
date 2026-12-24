@@ -14,43 +14,130 @@
   transition: width 250ms ease;
 }
 
-/* Cartão de seção (I-II, A, B, C, D, 37, IV-V, PDF) */
-.cartao-secao {
-  background: var(--bg-surface);
-  border-radius: var(--raio-card);
-  border: 1px solid var(--border-subtle);
-  padding: var(--esp-5);
+.relatorio-topo-card {
   display: flex;
   flex-direction: column;
+  gap: var(--esp-4);
+}
+
+.relatorio-topo-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: var(--esp-3);
-  text-decoration: none;
+}
+
+.relatorio-percentual {
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   color: var(--text-primary);
-  transition: border-color 150ms ease;
 }
 
-.cartao-secao:hover {
-  border-color: var(--border-default);
-  text-decoration: none;
+/* Lista de seções em bloco único com divisórias */
+.lista-secoes-bloco {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--raio-card);
+  overflow: hidden;
 }
 
-.cartao-secao-topo {
+.linha-secao {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--esp-2);
+  gap: var(--esp-3);
+  padding: var(--esp-4);
+  min-height: 64px;
+  border-bottom: 1px solid var(--border-subtle);
+  text-decoration: none;
+  color: var(--text-primary);
+  transition: background-color 150ms ease;
+}
+
+.linha-secao:last-child {
+  border-bottom: 0;
+}
+
+.linha-secao:hover {
+  background: var(--bg-canvas);
+  text-decoration: none;
+}
+
+.linha-secao-esquerda {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-3);
+  min-width: 0;
+  flex: 1;
+}
+
+.linha-secao-textos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.linha-secao-titulo {
+  font-weight: 600;
+  font-size: 0.9375rem;
+  color: var(--text-primary);
+  line-height: 1.35;
+}
+
+.linha-secao-epigrafe {
+  font-family: var(--fonte-titulo);
+  font-style: italic;
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.linha-secao-sub {
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.linha-secao-direita {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* 5 tracinhos de progresso nas seções A-D */
+.tracinhos-5 {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.tracinho {
+  width: 14px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--bg-muted);
+}
+
+.tracinho.preenchido {
+  background: var(--brand-primary);
 }
 
 .badge-letra {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 36px;
+  min-width: 44px;
   height: 30px;
-  padding: 0 10px;
+  padding: 0 8px;
   border-radius: var(--raio-badge);
   background: var(--bg-subtle);
-  color: var(--text-secondary);
+  color: var(--text-primary);
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -58,21 +145,21 @@
   flex-shrink: 0;
 }
 
-/* Status discreto com ponto indicador 6px */
+/* Status com contraste AA garantido (--text-secondary #52525B > 7:1 sobre #FFFFFF) */
 .status-dot-label {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   font-size: 0.75rem;
   font-weight: 500;
-  color: var(--text-muted);
+  color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .status-dot {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   border-radius: 999px;
   background: var(--border-default);
   flex-shrink: 0;
@@ -88,6 +175,25 @@
 
 .status-dot.aviso {
   background: var(--status-warning);
+}
+
+.relatorio-acoes-rodape {
+  display: flex;
+  flex-direction: column;
+}
+
+.relatorio-acoes-rodape .btn {
+  width: 100%;
+}
+
+@media (min-width: 768px) {
+  .relatorio-acoes-rodape {
+    align-items: flex-start;
+  }
+
+  .relatorio-acoes-rodape .btn {
+    width: auto;
+  }
 }
 
 /* Abas discretas entre seções A-D */
